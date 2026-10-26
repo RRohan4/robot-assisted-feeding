@@ -6,7 +6,7 @@ import pytest
 from feeding.pickup.perception import ColorKeypoints
 from feeding.pickup.geometry import TableGeometry, reconstruct
 from feeding.pickup.adapters.mujoco_sim import MujocoSimulation, load_config
-from feeding.pickup.adapters.lerobot_model import LeRobotKinematics
+from feeding.pickup.adapters.mujoco_model import MujocoKinematics
 from feeding.pickup.adapters.sim_verification import PickupVerification
 from feeding.pickup.controller import PickupController
 from feeding.pickup.optimizer import GraspSettings
@@ -46,7 +46,7 @@ def test_rgb_drives_physical_pickup(camera):
                   observed_surface_height=.025, finger_contact_height=.016, object_rgba=[.08, .4, .95, 1.])
     table = TableGeometry(np.array([0., 0., 1.]), -config['table_top_z'], config['observed_surface_height'],
                           np.array(config['workspace_min']), np.array(config['workspace_max']))
-    model = LeRobotKinematics(table)
+    model = MujocoKinematics(table)
     with MujocoSimulation(config) as sim:
         errors = []
         class ScoredRGB(ColorKeypoints):

@@ -11,7 +11,7 @@ import numpy as np
 from feeding.paths import CALIBRATION_DIR, PROJECT_ROOT
 from feeding.camera_calibration import make_camera
 from feeding.hardware_pickup import PhysicalController
-from feeding.pickup.adapters.lerobot_model import LeRobotKinematics
+from feeding.pickup.adapters.mujoco_model import MujocoKinematics
 from feeding.pickup.adapters.so101_hardware import SO101Hardware
 from feeding.pickup.geometry import TableGeometry
 from feeding.pickup.interfaces import CameraCalibration
@@ -32,7 +32,7 @@ def main():
                         np.array(plane['workspace_min']),np.array(plane['workspace_max']))
     robot=SO101Hardware(make_camera('/dev/video0',1280,720),cal,'/dev/ttyACM0',c['robot']['id'],
                         c['robot']['model_joint_offsets_deg'],load('wrist_gripper_mapping.json'))
-    model=LeRobotKinematics(table)
+    model=MujocoKinematics(table)
     source=PROJECT_ROOT/'outputs/hardware_pickup/20261025T195513Z/result.json'
     center=np.array(json.loads(source.read_text())['last_command_model_rad'])
     settings=GraspSettings(joint_speed=.08,joint_acceleration=.2,step_seconds=.05,

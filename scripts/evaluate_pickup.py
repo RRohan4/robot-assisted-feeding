@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import _bootstrap  # noqa: F401
 from pickup_demo import run_pickup, load_config, block_config, PROJECT_ROOT
-from feeding.pickup.adapters.lerobot_model import LeRobotKinematics
+from feeding.pickup.adapters.mujoco_model import MujocoKinematics
 from feeding.pickup.geometry import TableGeometry
 from feeding.pickup.optimizer import GraspOptimizer, GraspSettings
 import numpy as np
@@ -17,7 +17,7 @@ def placement_reachable(config):
     table = TableGeometry(np.array([0., 0., 1.]), -config['table_top_z'], config['observed_surface_height'],
                           np.array(config['workspace_min']), np.array(config['workspace_max']))
     settings = GraspSettings(contact_height=config['finger_contact_height'])
-    optimizer = GraspOptimizer(LeRobotKinematics(table), table, settings)
+    optimizer = GraspOptimizer(MujocoKinematics(table), table, settings)
     contact = np.r_[config['breadstick_center_xy'], config['table_top_z']+settings.contact_height]
     yaw = config['breadstick_yaw']
     axis = np.array([np.cos(yaw), np.sin(yaw), 0.])

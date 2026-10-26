@@ -1,8 +1,0 @@
-{
-  "repository": "https://github.com/TheRobotStudio/SO-ARM100",
-  "path": "Simulation/SO101/so101_new_calib.urdf",
-  "upstream_commit": "385e8d7c68e24945df6c60d9bd68837a4b7411ae",
-  "retrieved_from": "LeRobot robot-urdfs/so101 local Hugging Face cache",
-  "original_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
-  "modifications": "Only mesh filenames point to byte-identical existing robotstudio_so101/assets files. Joint origins, limits and frames unchanged."
-}

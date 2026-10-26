@@ -15,7 +15,7 @@ import cv2
 import mujoco.viewer
 import numpy as np
 from feeding.pickup.adapters.mujoco_sim import MujocoSimulation, load_config, PROJECT_ROOT
-from feeding.pickup.adapters.lerobot_model import LeRobotKinematics
+from feeding.pickup.adapters.mujoco_model import MujocoKinematics
 from feeding.pickup.adapters.sim_keypoints import ProjectedKeypoints
 from feeding.pickup.adapters.sim_verification import PickupVerification
 from feeding.pickup.geometry import TableGeometry
@@ -83,7 +83,7 @@ def run_pickup(config, record=None, viewer=False, perception='color', debug_dir=
                     next_frame += .05
                 if video or window:
                     sim.on_step = capture
-                result = PickupController(sim, source, LeRobotKinematics(table),
+                result = PickupController(sim, source, MujocoKinematics(table),
                                           table, verify, settings).run()
                 report = {**asdict(result), 'placement': {'xy': config['breadstick_center_xy'],
                           'yaw_rad': config['breadstick_yaw']}, 'hold_samples': verify.samples,

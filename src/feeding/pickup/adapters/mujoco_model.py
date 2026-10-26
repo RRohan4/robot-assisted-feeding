@@ -69,12 +69,3 @@ class MujocoKinematics:
         self._update(joints_rad)
         return np.array([mujoco.mj_geomDistance(self.model, self._data, a, b, .03, None)
                          for a, b in self._pairs])
-
-    def jaw_gap(self, angle):
-        q = np.zeros(6); q[-1] = angle
-        frame = self.T_base_gripper(q)
-        fixed = self.model.geom('fixed_jaw_sph_tip1').id
-        moving = self.model.geom('moving_jaw_sph_tip1').id
-        delta = self._data.geom_xpos[moving]-self._data.geom_xpos[fixed]
-        return float(delta @ frame[:3, 2] - self.model.geom_size[fixed, 0]
-                     - self.model.geom_size[moving, 0])

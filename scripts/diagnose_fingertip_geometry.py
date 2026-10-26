@@ -12,7 +12,7 @@ import numpy as np
 
 from feeding.camera_calibration import make_camera
 from feeding.paths import CALIBRATION_DIR, PROJECT_ROOT
-from feeding.pickup.adapters.lerobot_model import LeRobotKinematics
+from feeding.pickup.adapters.mujoco_model import MujocoKinematics
 from feeding.pickup.adapters.so101_hardware import SO101Hardware
 from feeding.pickup.diagnostics.fingertip_geometry import plane_contact_in_gripper
 from feeding.pickup.geometry import TableGeometry
@@ -45,7 +45,7 @@ def capture(args):
     try:
         robot.connect()
         observation = robot.observe()
-        model = LeRobotKinematics(table)
+        model = MujocoKinematics(table)
         T_base_gripper = model.T_base_gripper(observation.joints_rad)
         T_base_camera = T_base_gripper @ calibration.T_gripper_camera
         image_path = output/'contact_pose.png'
