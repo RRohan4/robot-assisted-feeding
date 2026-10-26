@@ -89,6 +89,16 @@ class MujocoSimulation:
         self._renderer.update_scene(self.data, camera=camera)
         return self._renderer.render().copy()
 
+    def camera_pose(self, camera):
+        """Simulator ground truth T_base_camera in OpenCV axes; for tests only."""
+        cam = self.model.camera(camera).id
+        return transform(self.data.cam_xpos[cam], self.data.cam_xmat[cam].reshape(3, 3) @ np.diag([1., -1., -1.]))
+
+    def camera_intrinsics(self, camera):
+        w, h = self.config['width'], self.config['height']
+        focal = h / (2 * np.tan(np.deg2rad(self.model.cam_fovy[self.model.camera(camera).id]) / 2))
+        return np.array([[focal, 0, w/2], [0, focal, h/2], [0, 0, 1.]])
+
     def observe(self):
         # Stepping is explicit: state and image are sampled at the same sim time.
         return Observation(self.render(self.config.get('camera', 'wrist_cam')),
