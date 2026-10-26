@@ -1,0 +1,16 @@
+{
+  "width": 640,
+  "height": 480,
+  "table_top_z": -0.0024,
+  "table_half_size": [0.55, 0.45, 0.025],
+  "breadstick_center_xy": [0.23, 0.0],
+  "breadstick_yaw": 0.35,
+  "breadstick_size": [0.12, 0.018, 0.018],
+  "breadstick_mass": 0.025,
+  "observed_surface_height": 0.018,
+  "finger_contact_height": 0.012,
+  "observation_joints_rad": [0.1156, -0.7358, 0.0022, 1.60, -1.7667, 1.0],
+  "workspace_min": [0.08, -0.25, -0.003],
+  "workspace_max": [0.45, 0.25, 0.40],
+  "settle_seconds": 1.0
+}

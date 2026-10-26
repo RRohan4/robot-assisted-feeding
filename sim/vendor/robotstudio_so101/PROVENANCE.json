@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/google-deepmind/mujoco_menagerie",
+  "commit": "3abca2e302625cec9429c49806121ea2855cef81",
+  "directory": "robotstudio_so101",
+  "modifications": "None; scene additions are applied separately at runtime."
+}
