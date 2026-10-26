@@ -31,7 +31,7 @@ def main():
     reader = None
     if args.geometry:
         from .pickup.adapters.so101_observation import JointReader
-        from .pickup.adapters.mujoco_model import MujocoKinematics
+        from .pickup.adapters.lerobot_model import LeRobotKinematics
         saved = json.loads((CALIBRATION_DIR/'wrist_hand_eye.json').read_text())
         intr = saved['intrinsics']
         calibration = CameraCalibration(np.array(intr['camera_matrix']), np.array(intr['distortion_coefficients']),
@@ -39,7 +39,7 @@ def main():
         plane = json.loads((CALIBRATION_DIR/'table_plane.json').read_text())
         table = TableGeometry(np.array(plane['normal']), plane['offset'], args.object_height_mm/1000,
             np.array(plane['workspace_min']), np.array(plane['workspace_max']))
-        model = MujocoKinematics()
+        model = LeRobotKinematics()
         reader = JointReader(args.port, saved['robot']['id'], saved['robot']['model_joint_offsets_deg'])
     try:
         if reader:

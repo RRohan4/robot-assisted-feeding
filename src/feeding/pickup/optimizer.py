@@ -42,7 +42,21 @@ class GraspOptimizer:
         def clearance(x):
             return self.kinematics.clearances(joints(x))-self.settings.clearance
 
-        result = minimize(lambda x: np.sum(residuals(x)**2), current[:5], method='SLSQP',
+        approach = -self.table.normal
+        closing = np.cross(approach, long_axis)
+        closing /= np.linalg.norm(closing)
+        # Either cross-object direction is valid. Keep the nearer wrist roll
+        # rather than asking pose IK to turn the fingers through half a turn.
+        if closing @ self.kinematics.T_base_gripper(current)[:3, 2] < 0:
+            closing = -closing
+        target = np.eye(4)
+        target[:3, :3] = np.column_stack((approach, np.cross(closing, approach), closing))
+        target[:3, 3] = position
+        seed = self.kinematics.inverse_kinematics(current, target, jaw)
+        seed = np.clip(seed[:5], *self.kinematics.joint_limits_rad[:5].T)
+        # LeRobot supplies pose IK; this refinement retains task-specific axis
+        # freedom and hard table/self-clearance constraints.
+        result = minimize(lambda x: np.sum(residuals(x)**2), seed, method='SLSQP',
                           bounds=self.kinematics.joint_limits_rad[:5],
                           constraints={'type': 'ineq', 'fun': clearance},
                           options={'maxiter': 120, 'ftol': 1e-8})

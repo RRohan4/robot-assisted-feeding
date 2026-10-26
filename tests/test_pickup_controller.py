@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 from feeding.pickup.adapters.mujoco_sim import MujocoSimulation
-from feeding.pickup.adapters.mujoco_model import MujocoKinematics
+from feeding.pickup.adapters.lerobot_model import LeRobotKinematics
 from feeding.pickup.adapters.sim_keypoints import ProjectedKeypoints
 from feeding.pickup.adapters.sim_verification import PickupVerification
 from feeding.pickup.controller import PickupController
@@ -16,7 +16,7 @@ def setup():
         c = sim.config
         table = TableGeometry(np.array([0., 0., 1.]), -c['table_top_z'], c['observed_surface_height'],
                               np.array(c['workspace_min']), np.array(c['workspace_max']))
-        yield sim, table, MujocoKinematics(table), GraspSettings(contact_height=c['finger_contact_height'])
+        yield sim, table, LeRobotKinematics(table), GraspSettings(contact_height=c['finger_contact_height'])
 
 
 def test_physical_pickup_and_release(setup):

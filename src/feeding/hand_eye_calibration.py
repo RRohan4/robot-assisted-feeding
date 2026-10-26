@@ -105,8 +105,8 @@ def main():
             intrinsics = json.loads(args.intrinsics.read_text())
             session['intrinsics'] = {k: intrinsics[k] for k in ['camera_matrix', 'distortion_coefficients', 'image_size']}
         if args.joint_offsets:
-            from .pickup.adapters.mujoco_model import MujocoKinematics
-            model = MujocoKinematics()
+            from .pickup.adapters.lerobot_model import LeRobotKinematics
+            model = LeRobotKinematics()
             for sample in session['samples']:
                 q = np.r_[motor_to_model(sample['joints_deg'], offsets), 0.]
                 sample['T_base_gripper'] = model.T_base_gripper(q).tolist()
@@ -116,7 +116,7 @@ def main():
         return
 
     from .camera_calibration import make_camera
-    from .pickup.adapters.mujoco_model import MujocoKinematics
+    from .pickup.adapters.lerobot_model import LeRobotKinematics
     from lerobot.robots.so_follower import SO101Follower, SO101FollowerConfig
     from lerobot.utils.keyboard_input import TerminalKeyListener
 
@@ -130,7 +130,7 @@ def main():
     robot = SO101Follower(SO101FollowerConfig(port=args.port, id=args.robot_id,
                           calibration_dir=CALIBRATION_DIR, use_degrees=True,
                           disable_torque_on_disconnect=False))
-    model = MujocoKinematics()
+    model = LeRobotKinematics()
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     directory = PROJECT_ROOT/'outputs/calibration'/f'{"validation" if calibration else "hand_eye"}_{stamp}'
     directory.mkdir(parents=True)

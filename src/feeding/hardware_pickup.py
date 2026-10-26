@@ -9,7 +9,7 @@ import numpy as np
 
 from .paths import CALIBRATION_DIR, PROJECT_ROOT
 from .camera_calibration import make_camera
-from .pickup.adapters.mujoco_model import MujocoKinematics
+from .pickup.adapters.lerobot_model import LeRobotKinematics
 from .pickup.adapters.so101_hardware import SO101Hardware
 from .pickup.controller import PickupController
 from .pickup.geometry import TableGeometry
@@ -124,15 +124,7 @@ def hardware_result_summary(result, pregrasp_only):
 def jaw_reference_for_width(model, width_m):
     """Estimated jaw angle from the same CAD tip-gap convention as calibration."""
     from scipy.optimize import brentq
-    def gap(angle):
-        q = np.zeros(6); q[-1] = angle
-        frame = model.T_base_gripper(q)
-        fixed = model.model.geom('fixed_jaw_sph_tip1').id
-        moving = model.model.geom('moving_jaw_sph_tip1').id
-        delta = model._data.geom_xpos[moving]-model._data.geom_xpos[fixed]
-        return float(delta @ frame[:3, 2] - model.model.geom_size[fixed, 0]
-                     - model.model.geom_size[moving, 0])
-    return float(brentq(lambda angle: gap(angle)-width_m,
+    return float(brentq(lambda angle: model.jaw_gap(angle)-width_m,
                        *model.joint_limits_rad[-1]))
 
 
@@ -180,7 +172,7 @@ def main():
         np.array(plane['workspace_min']), np.array(plane['workspace_max']))
     robot = SO101Hardware(make_camera('/dev/video0', size['width'], size['height']), calibration,
         args.port, saved['robot']['id'], saved['robot']['model_joint_offsets_deg'], jaw, motor_control['motors'])
-    model = MujocoKinematics(table)
+    model = LeRobotKinematics(table)
     contact_height = (args.height_mm-2 if args.contact_height_mm is None else args.contact_height_mm)/1000
     reference_jaw = jaw_reference_for_width(model, args.width_mm/1000)
     settings = GraspSettings(open_jaw=.5, closed_jaw=-.1, contact_height=contact_height,
