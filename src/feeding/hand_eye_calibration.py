@@ -23,7 +23,13 @@ def board_points(columns=6, rows=9, square_m=.025):
     points[:, :2] = np.mgrid[:columns, :rows].T.reshape(-1, 2)*square_m
     return points
 
-
+"""
+1. read the camera settings and checkerboard dimensions
+2. for each image estimate the checkerboard position relative to camera using openCV
+3. read the matching gripper pose 
+4. estimate the fixed camera to gripper transform from all captures
+5. check for consistency assuming the checkerboard stays in one place 
+"""
 def solve(session, camera_to_gripper=None):
     """Report board consistency; a supplied mount transform is held fixed."""
     from .pickup.adapters.mujoco_model import transform

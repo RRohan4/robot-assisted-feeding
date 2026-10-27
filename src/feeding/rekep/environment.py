@@ -10,6 +10,7 @@ afterwards held keypoints follow the gripper rigidly.
 """
 import json
 import time
+import warnings
 
 import numpy as np
 
@@ -56,8 +57,8 @@ class ReKepSO101Env:
         self.object_width = .02
 
     # ----- lifecycle
-    def reset(self):
-        """Connect; if the arm is folded at rest, unfold to the halfway pose (ReKep resets to a home pose)."""
+    def reset(self, unfold=True):
+        """Connect and move to the halfway pose, the planning start (ReKep resets to a home pose)."""
         self.robot.connect()
         self._limit_to_hardware()
         self.reset_joints = self._pose(self.config['halfway_deg'])
@@ -68,8 +69,11 @@ class ReKepSO101Env:
             self.robot.enable()
             self.robot.reader.robot.bus.write('Torque_Limit', 'gripper', self.config['gripper_torque_limit'],
                                               normalize=False)
-        if np.min(self.kinematics.clearances(self.q)) < 0:  # folded at rest
-            self._fold(np.r_[self.reset_joints[:4], self.q[4], self.config['open_jaw']])
+        # Always plan from the halfway pose. Near rest the links are tucked together and the distance checks
+        # are unreliable (a path out of a cramped pose once planned "clear" but overlapped), so leave that
+        # region with this height-checked move. Keep the jaw as it is: the claw may be on the table.
+        if unfold and np.max(np.abs(self.q[:4]-self.reset_joints[:4])) > np.deg2rad(5):
+            self._fold(np.r_[self.reset_joints[:4], self.q[4], self.q[5]])
 
     def close(self):
         try:
@@ -98,7 +102,8 @@ class ReKepSO101Env:
             pipeline.stop()
         depth = np.stack(depths)
         depth[depth == 0] = np.nan
-        with np.errstate(all='ignore'):
+        with warnings.catch_warnings():  # pixels with no reading in any frame stay 0 (= no depth)
+            warnings.simplefilter('ignore', RuntimeWarning)
             depth = np.nan_to_num(np.nanmedian(depth, 0))*c['depth_scale_correction']
         return dict(rgb=rgb, depth=depth, intrinsics=self.intrinsics, T_base_camera=self.T_base_camera)
 
@@ -182,13 +187,15 @@ class ReKepSO101Env:
         return self.robot.grip_resistance(closed_jaw=closed, reference_jaw=reference,
                                           minimum_resistance=min(.08, .5*(reference-closed)))
 
-    def fold_to_rest(self):
+    def fold_to_rest(self, open_at_halfway=False, speed=None):
         """Rise to halfway, then fold into the rest pose and release torque."""
-        q = np.r_[self.get_arm_joint_positions(), self.get_jaw()]
+        q = np.r_[self.get_arm_joint_positions(), self.get_command_jaw()]
         halfway = np.r_[self.reset_joints[:4], q[4], q[5]]
         from ..hardware_pickup import joint_route
         for point in joint_route(self.kinematics, q, halfway, .005, self.kinematics.joint_limits_rad):
-            self.execute_path(point[None, :5], self.config['travel_speed'], q[5])
+            self.execute_path(point[None, :5], speed or self.config['travel_speed'], q[5])
+        if open_at_halfway:
+            self.open_gripper()
         self._fold(np.r_[self._pose(self.config['rest_deg'])[:4], q[4], self.robot.jaw_to_model(2)])
         if self.execute:
             self.robot.reader.robot.bus.disable_torque(num_retry=2)
@@ -216,11 +223,14 @@ class ReKepSO101Env:
             self.q = goal.copy()
             return
         start = self.robot.joint_positions()
+        lowest = self.kinematics.T_base_gripper(start)[2, 3]  # starting low (claw on the table) is allowed
         steps = int(np.ceil(1.875*np.max(np.abs(goal-start))/(self.config['fold_speed']*self.config['step_seconds'])))
         for f in np.linspace(0, 1, steps+1)[1:]:
             target = start + quintic(f)*(goal-start)
-            if self.kinematics.T_base_gripper(target)[2, 3] < self.table_z + .02:
-                raise ValueError('Fold would bring the gripper near the table')
+            height = self.kinematics.T_base_gripper(target)[2, 3]
+            if height < self.table_z + .02 and height < lowest - .002:
+                raise ValueError('Fold would bring the gripper closer to the table')
+            lowest = min(lowest, height)
             self.robot.command_joints(target, max_delta_rad=.1)
             self.robot.wait(self.config['step_seconds'])
         self.robot.wait(1.)
@@ -246,7 +256,7 @@ class ReKepSO101Env:
         while np.max(np.abs((goal-self.robot.joint_positions())[joints])) > tolerance:
             if time.monotonic()-start > self.config['settle_timeout']:
                 error = np.rad2deg(np.max(np.abs((goal-self.robot.joint_positions())[joints])))
-                if error > 1.5:
+                if error > 3.:  # the old controller allowed 3 deg; small gravity sag lands just past 1.5
                     raise ValueError(f'Arm did not settle: worst joint error {error:.1f} deg')
                 return
             self.robot.wait(.02)

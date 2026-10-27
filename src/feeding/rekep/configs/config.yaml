@@ -3,7 +3,8 @@
 main:
   seed: 0
   grasp_depth: 0.10          # grasp subgoal backs off this far above the grasp keypoint; the grasp action descends it
-  grasp_below_keypoint: 0.005  # fingers close this far below the grasp keypoint (the object's top centre)
+  grasp_height_fraction: 0.5  # fingers close at this fraction of the object's measured height above the surface ...
+  grasp_min_height: 0.008     # ... but never lower than this above the surface
   grasp_descent_step: 0.01   # one IK subgoal per centimetre of descent
   output_root: outputs/rekep
 

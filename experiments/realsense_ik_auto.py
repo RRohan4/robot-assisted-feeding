@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Automated version of realsense_ik.py's hand-eye calibration.
+"""Automated external-camera calibration against the MuJoCo robot model.
 
-Same camera pipeline, robot, depth sampling and Umeyama solve as realsense_ik.py,
-but the arm drives itself through a spread of poses around where you leave it,
-saving colour + aligned depth + joints at each. At the end you click the closed
-claw tip in every saved frame (s skips a frame where it is hidden). Saves
-T_base_cam.npy exactly like realsense_ik.py, so its GRASP mode keeps working.
+The arm drives itself through a spread of poses, saving colour + aligned depth
++ joints at each. At the end you click the closed claw tip in every saved frame
+(s skips a frame where it is hidden). The camera pose is the one that best
+reprojects the MuJoCo-FK claw tips onto the clicks (the tip offset is fitted
+too); it is saved to config/calibration/external_camera.json, the only output.
+
+Only realsense_ik.py's camera setup and robot connection are reused. Its
+hand-written FK/IK and T_base_cam.npy are legacy and are not produced here.
 
 Every pose and the path to it are checked against the MuJoCo collision model.
 Dry run by default (connects, plans, prints, does not move); --execute moves.
@@ -158,28 +161,13 @@ def solve(run, clicks):
     record = json.loads((run/'poses.json').read_text())
     K = np.array(record['intrinsics'])
     model = Model()
-    cam_pts, legacy_pts, pixels, mujoco_T = [], [], [], []
+    pixels, mujoco_T = [], []
     for i, (u, v) in clicks:
         pose = record['poses'][i]
-        depth = np.load(run/f'depth_{i:02d}.npy')*record['depth_scale']
-        patch = depth[max(v-2, 0):v+3, max(u-2, 0):u+3]
-        patch = patch[patch > 0]
         arm, roll, gripper = np.array(pose['arm_deg']), pose['roll_deg'], pose['gripper']
         pixels.append((u, v))
         mujoco_T.append(model.kinematics.T_base_gripper(model.q(arm, roll, gripper)))
-        if patch.size:
-            dist = np.percentile(patch, 25)  # same robust depth as realsense_ik.py
-            cam_pts.append(dist*np.linalg.solve(K, [u, v, 1.]))
-            legacy_pts.append(rik.get_pure_urdf_positions(*arm)[4])  # claw TCP of realsense_ik.py's FK
     results = {}
-    if len(cam_pts) >= 4:
-        T = rik.umeyama_alignment(np.array(cam_pts), np.array(legacy_pts))
-        err = np.linalg.norm(np.array(cam_pts) @ T[:3, :3].T + T[:3, 3] - np.array(legacy_pts), axis=1)
-        np.save(rik.CALIBRATION_PATH, T)
-        np.save(run/'T_base_cam.npy', T)
-        results['realsense_ik_depth_umeyama'] = dict(points=len(cam_pts), median_mm=1000*np.median(err), max_mm=1000*np.max(err))
-        print(f'[realsense_ik FK + depth, Umeyama] {len(cam_pts)} pts, error median {1000*np.median(err):.1f} mm, '
-              f'max {1000*np.max(err):.1f} mm -> saved {rik.CALIBRATION_PATH}', flush=True)
     if len(pixels) >= 6:
         T, offset, err = solve_reprojection(pixels, mujoco_T, np.zeros(3), K)
         (CALIBRATION/'external_camera.json').write_text(json.dumps({'T_base_camera': T.tolist(),

@@ -9,7 +9,7 @@ points standing on a locally fitted support surface, and the keypoints are read
 off its 3D shape. Per object, in order:
     0 top centre (the grasp keypoint)
     1, 2 the two ends of the long axis on the top
-    3 the support-surface point under the centre (static; references "lift")
+    3 the support-surface point under the centre used so we can check if we lifted off the ground
 They are drawn as numbered marks on the image, as in ReKep.
 """
 import json

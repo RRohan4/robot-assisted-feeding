@@ -15,10 +15,6 @@ perform_task(instruction)
             _execute_release_action    open (release stages)
     env.fold_to_rest()                 ours: return to rest
 
-Deviation: ReKep re-plans every control step (~10 Hz) from tracked keypoints and
-backtracks to an earlier stage when a path constraint breaks. Our external camera
-cannot see the object under the gripper, so each stage is planned once from the
-observed keypoints; a failed grasp check stops the run instead of backtracking.
 
 Run: python scripts/rekep_pickup.py --object "purple block" [--execute]
 """
@@ -71,12 +67,19 @@ class Main:
             (run_dir/'debug_log.json').write_text(json.dumps(self.debug_log, indent=1, default=float)+'\n')
             self.env.close()
 
-    def reset_to_rest(self):
-        """Recovery: drop whatever is held and fold to rest."""
+    def reset_to_rest(self, lift=.06):
+        """Recovery from anywhere, even with the gripper on the table: lift straight up first (opening the
+        jaw there could drive it into the table), rise to halfway, open, then fold to rest."""
         try:
-            self.env.reset()
-            self.env.open_gripper()
-            self.env.fold_to_rest()
+            self.env.reset(unfold=False)
+            q, jaw = self.env.get_arm_joint_positions(), self.env.get_command_jaw()
+            if self.env.get_ee_pose()[2, 3] < self.env.table_z + .08:  # near the table: lift clear first
+                above = self.env.get_ee_pose()[:3, 3] + np.array([0, 0, lift])
+                raised, debug = self.subgoal_solver.solve(q, jaw, np.zeros((1, 3)), np.zeros(1, bool),
+                                                          [lambda ee, kp: np.linalg.norm(ee-above)], [], False)
+                self._record('reset lift', debug)
+                self.env.execute_path(raised[None], self.config['env']['contact_speed'], jaw)
+            self.env.fold_to_rest(open_at_halfway=True, speed=self.config['env']['fold_speed'])
         except BaseException:
             self.env.stop()
             raise
@@ -143,12 +146,14 @@ class Main:
                                                for i in range(self.program_info['num_keypoints'])])
 
     def _execute_grasp_action(self):
-        """Descend from the backed-off subgoal to just below the grasp keypoint, then close."""
+        """Descend from the backed-off subgoal to the grasp height (a fraction of the object height), then close."""
         c = self.config['main']
         index = self.program_info['grasp_keypoints'][self.stage-1]
         keypoints = self.env.get_keypoint_positions()
         normal = self.env.table.normal
-        target = keypoints[index] - normal*c['grasp_below_keypoint']
+        # Close at a fraction of the object's height above the support surface (measured, not assumed).
+        height = normal @ keypoints[index] + self.env.table.offset
+        target = keypoints[index] - normal*(height - max(c['grasp_height_fraction']*height, c['grasp_min_height']))
         q, jaw, path = self.env.get_arm_joint_positions(), self.env.get_command_jaw(), []
         for height in np.arange(c['grasp_depth'], -1e-9, -c['grasp_descent_step'])[1:-1]:
             point = target + normal*height
