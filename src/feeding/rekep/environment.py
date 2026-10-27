@@ -1,0 +1,252 @@
+"""Robot and camera I/O; plays the role of ReKep's ReKepOGEnv (OmniGibson simulation there).
+
+Real SO-101 + fixed external RealSense calibrated by experiments/realsense_ik_auto.py.
+In a dry run (execute=False) motion and gripper calls only update a virtual joint
+state, so the same main loop plans every stage without moving the arm.
+
+Keypoint tracking: ReKep re-reads keypoints every control step. The external
+camera loses the object behind the gripper, so keypoints are observed once and
+afterwards held keypoints follow the gripper rigidly.
+"""
+import json
+import time
+
+import numpy as np
+
+from ..hardware_pickup import jaw_reference_for_width
+from ..paths import CALIBRATION_DIR
+from ..pickup.adapters.mujoco_model import JOINT_NAMES, MujocoKinematics
+from ..pickup.adapters.so101_hardware import SO101Hardware
+from ..pickup.adapters.so101_joint_mapping import motor_to_model
+from ..pickup.geometry import TableGeometry
+from .utils import quintic
+
+
+class _NoWristCamera:
+    """The adapter expects a wrist camera for its stop-key preview; this rig only uses the external one."""
+    is_connected = False
+
+    def connect(self):
+        self.is_connected = True
+
+    def async_read(self):
+        return np.zeros((240, 320, 3), np.uint8)
+
+    def disconnect(self):
+        self.is_connected = False
+
+
+class ReKepSO101Env:
+    def __init__(self, config, execute=False):
+        self.config, self.execute = config, execute
+        load = lambda name: json.loads((CALIBRATION_DIR/name).read_text())
+        saved = load('wrist_hand_eye.json')
+        motors = load('wrist_motor_control.json')['motors']
+        for name in JOINT_NAMES[:5]:
+            motors[name] = {**motors.get(name, {}), 'Acceleration': config['servo_acceleration']}
+        self.robot = SO101Hardware(_NoWristCamera(), None, config['port'], saved['robot']['id'],
+                                   saved['robot']['model_joint_offsets_deg'], load('wrist_gripper_mapping.json'), motors)
+        camera = load('external_camera.json')
+        self.T_base_camera, self.intrinsics = np.array(camera['T_base_camera']), np.array(camera['intrinsics'])
+        plane = load('table_plane.json')
+        self.table_z = -plane['offset']/plane['normal'][2]  # until the support surface is observed
+        self.workspace = np.array(plane['workspace_min']), np.array(plane['workspace_max'])
+        self.kinematics = MujocoKinematics()
+        self.keypoints = self.grasp_offsets = None
+        self.object_width = .02
+
+    # ----- lifecycle
+    def reset(self):
+        """Connect; if the arm is folded at rest, unfold to the halfway pose (ReKep resets to a home pose)."""
+        self.robot.connect()
+        self._limit_to_hardware()
+        self.reset_joints = self._pose(self.config['halfway_deg'])
+        self.q = self.robot.joint_positions()
+        if self.execute:
+            if any(v != 0 for v in self.robot.reader.robot.bus.sync_read('Operating_Mode', normalize=False).values()):
+                raise ValueError('All motors must already be configured in position mode')
+            self.robot.enable()
+            self.robot.reader.robot.bus.write('Torque_Limit', 'gripper', self.config['gripper_torque_limit'],
+                                              normalize=False)
+        if np.min(self.kinematics.clearances(self.q)) < 0:  # folded at rest
+            self._fold(np.r_[self.reset_joints[:4], self.q[4], self.config['open_jaw']])
+
+    def close(self):
+        try:
+            self.robot.close()
+        except Exception:
+            pass
+
+    # ----- observation
+    def get_cam_obs(self):
+        import pyrealsense2 as rs
+        c = self.config['camera']
+        pipeline, rs_config = rs.pipeline(), rs.config()
+        rs_config.enable_stream(rs.stream.color, c['width'], c['height'], rs.format.rgb8, c['fps'])
+        rs_config.enable_stream(rs.stream.depth, c['width'], c['height'], rs.format.z16, c['fps'])
+        profile = pipeline.start(rs_config)
+        align, scale = rs.align(rs.stream.color), profile.get_device().first_depth_sensor().get_depth_scale()
+        try:
+            for _ in range(30):  # auto-exposure
+                frames = align.process(pipeline.wait_for_frames())
+            depths = []
+            for _ in range(c['depth_frames']):
+                frames = align.process(pipeline.wait_for_frames())
+                depths.append(np.asanyarray(frames.get_depth_frame().get_data())*scale)
+            rgb = np.asanyarray(frames.get_color_frame().get_data()).copy()
+        finally:
+            pipeline.stop()
+        depth = np.stack(depths)
+        depth[depth == 0] = np.nan
+        with np.errstate(all='ignore'):
+            depth = np.nan_to_num(np.nanmedian(depth, 0))*c['depth_scale_correction']
+        return dict(rgb=rgb, depth=depth, intrinsics=self.intrinsics, T_base_camera=self.T_base_camera)
+
+    def set_planning_scene(self, scene):
+        """Collision model with the observed support surface instead of the stored table plane."""
+        self.table = TableGeometry(scene.surface_normal, scene.surface_offset, scene.object_height, *self.workspace)
+        limits = self.kinematics.joint_limits_rad
+        self.kinematics = MujocoKinematics(self.table)
+        self.kinematics.joint_limits_rad = limits
+        self.table_z = -scene.surface_offset/scene.surface_normal[2]
+        self.object_width = scene.object_width
+
+    def register_keypoints(self, keypoints):
+        self.keypoints = np.asarray(keypoints, float)
+        self.grasp_offsets = {}
+
+    def get_keypoint_positions(self):
+        positions = self.keypoints.copy()
+        T = self.get_ee_pose()
+        for i, local in self.grasp_offsets.items():
+            positions[i] = T[:3, :3] @ local + T[:3, 3]
+        return positions
+
+    def get_arm_joint_positions(self):
+        return (self.robot.joint_positions() if self.execute else self.q)[:5]
+
+    def get_jaw(self):
+        return (self.robot.joint_positions() if self.execute else self.q)[5]
+
+    def get_command_jaw(self):
+        """Commanded, not measured: a stalled jaw on an object keeps squeezing at its command."""
+        return self.robot.last[5] if self.execute else self.q[5]
+
+    def get_ee_pose(self):
+        return self.kinematics.T_base_gripper(np.r_[self.get_arm_joint_positions(), self.get_jaw()])
+
+    # ----- actions
+    def execute_path(self, path, speed, jaw):
+        """Follow the dense joint path with one quintic timing over its length, then wait to arrive."""
+        start = np.r_[self.get_arm_joint_positions(), jaw]
+        path = np.vstack([start, np.c_[path, np.full(len(path), jaw)]])
+        if not self.execute:
+            self.q = path[-1].copy()
+            return
+        lengths = np.r_[0, np.cumsum(np.max(np.abs(np.diff(path, axis=0)), axis=1))]
+        duration = max(1.875*lengths[-1]/speed, self.config['step_seconds'])
+        t0 = time.monotonic()
+        while (t := time.monotonic()-t0) < duration:
+            s = quintic(min(1., t/duration))*lengths[-1]
+            target = np.array([np.interp(s, lengths, path[:, j]) for j in range(6)])
+            if np.min(self.kinematics.clearances(target)) < 0:
+                raise ValueError('Commanded pose would collide with the table or robot')
+            self.robot.command_joints(target, max_delta_rad=.1)
+            self.robot.wait(self.config['step_seconds'])
+        self.robot.command_joints(path[-1], max_delta_rad=.1)
+        self._settle(path[-1])
+
+    def open_gripper(self):
+        self._jaw_to(self.config['open_jaw'])
+        self.grasp_offsets = {}
+
+    def close_gripper(self, grasp_keypoint):
+        """Advance the jaw target even when the object stalls it; then attach the keypoint to the gripper."""
+        self._jaw_to(self.config['closed_jaw'], allow_stall=True)
+        if self.execute:  # the jaw trails its command; judge the grip only once it has stopped on the object
+            start, last = time.monotonic(), self.get_jaw()
+            while time.monotonic()-start < 2.:
+                self.robot.wait(.2)
+                jaw = self.get_jaw()
+                if abs(jaw-last) < .005:
+                    break
+                last = jaw
+        T = self.get_ee_pose()
+        self.grasp_offsets[grasp_keypoint] = T[:3, :3].T @ (self.keypoints[grasp_keypoint]-T[:3, 3])
+
+    def is_grasping(self):
+        if not self.execute:
+            return True
+        reference = jaw_reference_for_width(self.kinematics, self.object_width)
+        closed = self.config['closed_jaw']
+        return self.robot.grip_resistance(closed_jaw=closed, reference_jaw=reference,
+                                          minimum_resistance=min(.08, .5*(reference-closed)))
+
+    def fold_to_rest(self):
+        """Rise to halfway, then fold into the rest pose and release torque."""
+        q = np.r_[self.get_arm_joint_positions(), self.get_jaw()]
+        halfway = np.r_[self.reset_joints[:4], q[4], q[5]]
+        from ..hardware_pickup import joint_route
+        for point in joint_route(self.kinematics, q, halfway, .005, self.kinematics.joint_limits_rad):
+            self.execute_path(point[None, :5], self.config['travel_speed'], q[5])
+        self._fold(np.r_[self._pose(self.config['rest_deg'])[:4], q[4], self.robot.jaw_to_model(2)])
+        if self.execute:
+            self.robot.reader.robot.bus.disable_torque(num_retry=2)
+            self.robot.enabled = False
+
+    def stop(self):
+        if self.execute:
+            self.robot.stop()
+
+    # ----- internals
+    def _pose(self, motor_deg):
+        return motor_to_model([*motor_deg, 0.], self.robot.offsets)
+
+    def _limit_to_hardware(self):
+        limits = self.kinematics.joint_limits_rad
+        physical = np.deg2rad(self.robot.motor_limits+np.array(self.robot.offsets)[:, None])
+        limits[:5, 0] = np.maximum(limits[:5, 0], physical[:, 0])
+        limits[:5, 1] = np.minimum(limits[:5, 1], physical[:, 1])
+        limits[-1, 0] = max(limits[-1, 0], self.robot.jaw_to_model(0))
+        limits[-1, 1] = min(limits[-1, 1], self.robot.jaw_to_model(100))
+
+    def _fold(self, goal):
+        """Into or out of rest, which is in self-contact in the model: only gripper height is checked."""
+        if not self.execute:
+            self.q = goal.copy()
+            return
+        start = self.robot.joint_positions()
+        steps = int(np.ceil(1.875*np.max(np.abs(goal-start))/(self.config['fold_speed']*self.config['step_seconds'])))
+        for f in np.linspace(0, 1, steps+1)[1:]:
+            target = start + quintic(f)*(goal-start)
+            if self.kinematics.T_base_gripper(target)[2, 3] < self.table_z + .02:
+                raise ValueError('Fold would bring the gripper near the table')
+            self.robot.command_joints(target, max_delta_rad=.1)
+            self.robot.wait(self.config['step_seconds'])
+        self.robot.wait(1.)
+
+    def _jaw_to(self, jaw, allow_stall=False):
+        if not self.execute:
+            self.q[5] = max(jaw, jaw_reference_for_width(self.kinematics, self.object_width)) if allow_stall else jaw
+            return
+        target = self.robot.last.copy()
+        speed, step = .5, self.config['step_seconds']
+        seconds = max(2., abs(jaw-target[5])/speed + .5)
+        for _ in range(round(seconds/step)):
+            target[5] = jaw if abs(jaw-target[5]) < speed*step else target[5] + np.sign(jaw-target[5])*speed*step
+            self.robot.command_joints(target, max_delta_rad=.1)
+            self.robot.wait(step)
+        if not allow_stall:
+            self._settle(target)
+
+    def _settle(self, goal):
+        joints = slice(0, 5)
+        start = time.monotonic()
+        tolerance = np.deg2rad(self.config['settle_tolerance_deg'])
+        while np.max(np.abs((goal-self.robot.joint_positions())[joints])) > tolerance:
+            if time.monotonic()-start > self.config['settle_timeout']:
+                error = np.rad2deg(np.max(np.abs((goal-self.robot.joint_positions())[joints])))
+                if error > 1.5:
+                    raise ValueError(f'Arm did not settle: worst joint error {error:.1f} deg')
+                return
+            self.robot.wait(.02)

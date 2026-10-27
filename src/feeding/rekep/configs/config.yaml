@@ -1,0 +1,54 @@
+# One place for the numbers each ReKep stage uses (ReKep keeps the same split in configs/config.yaml).
+
+main:
+  seed: 0
+  grasp_depth: 0.10          # grasp subgoal backs off this far above the grasp keypoint; the grasp action descends it
+  grasp_below_keypoint: 0.005  # fingers close this far below the grasp keypoint (the object's top centre)
+  grasp_descent_step: 0.01   # one IK subgoal per centimetre of descent
+  output_root: outputs/rekep
+
+keypoint_proposer:
+  molmo_host: user@gpu-server
+  molmo_command: cd ~/molmo_exp && .venv/bin/python point_one.py  # experiments/molmo/point_one.py on that host
+  prompt: Point to the center of the {}.
+  support_radius: 0.12       # m around Molmo's point used to fit the support surface
+  min_height: 0.008          # object = points this far above the surface ...
+  max_height: 0.08           # ... and below this
+  min_axis_ratio: 1.5        # below this the long axis (and so the yaw) is ambiguous
+
+constraint_generator:
+  lift_height: 0.06          # stage-2 subgoal: object centre at least this far above its starting surface point
+  lift_xy_tolerance: 0.02
+
+subgoal_solver:
+  sampling_maxfun: 1500      # dual_annealing budget when solving from scratch
+  minimizer_options: {maxiter: 200, ftol: 1.0e-9}
+  constraint_tolerance: 0.003  # m; a constraint counts as met when its cost is at most this
+  clearance: 0.005           # m kept from table and self-collision
+  grasp_axis_tolerance: 0.15 # |closing axis . object long axis| allowed at a grasp
+  weights: {collision: 0.8, init_pose: 1.0, reset_reg: 0.2, grasp: 10.0, subgoal: 200.0, path: 200.0}
+
+path_solver:
+  sampling_maxfun: 1500
+  minimizer_options: {maxiter: 150, ftol: 1.0e-8}
+  constraint_tolerance: 0.003
+  clearance: 0.005
+  control_point_step_rad: 0.5  # one more control point per this much joint travel, 3 to 6 in total
+  interpolate_step_rad: 0.02   # dense samples checked for collision and path constraints
+  weights: {collision: 0.5, path_length: 4.0, path: 200.0}
+
+env:
+  port: /dev/ttyACM0
+  camera: {width: 640, height: 480, fps: 30, depth_frames: 10, depth_scale_correction: 0.957}
+  travel_speed: 0.55         # rad/s; 0.8 let large wrist-roll swings trip the 0.1 rad tracking bound
+  contact_speed: 0.2         # rad/s for the grasp descent and lift
+  fold_speed: 0.25           # rad/s into and out of the self-contact rest pose
+  step_seconds: 0.02         # with servo Acceleration below; 50 ms steps rattled (outputs/motion_smoothness.json)
+  servo_acceleration: 30
+  settle_tolerance_deg: 0.5
+  settle_timeout: 3.0
+  open_jaw: 0.5
+  closed_jaw: -0.1
+  gripper_torque_limit: 300
+  halfway_deg: [0., 0., 0., 0.]        # LeRobot calibration mid-range pose (motor degrees)
+  rest_deg: [9.9, -97.5, 96.4, 53.3]   # folded rest pose (motor degrees)
