@@ -20,7 +20,7 @@ import time
 import numpy as np
 from scipy.optimize import dual_annealing, minimize
 
-from .utils import interpolate_path, normalize_vars, transform_keypoints, unnormalize_vars
+from .utils import interpolate_path, normalize_vars, smooth_hinge, transform_keypoints, unnormalize_vars
 
 
 class PathSolver:
@@ -42,14 +42,17 @@ class PathSolver:
             violations += [float(f(T[:3, 3], moved)) for f in path_constraints]
         debug = dict(collision_cost=w['collision']*np.sum(np.clip(margin-clearances, 0, None))/margin,
                      path_length_cost=w['path_length']*np.sum(np.linalg.norm(np.diff(control, axis=0), axis=1)),
-                     path_constraint_cost=w['path']*np.sum(np.clip(violations, 0, None)),
+                     path_constraint_cost=w['path']*np.sum(smooth_hinge(violations, self.config['hinge_softness'])),
                      path_violation=violations, min_clearance=float(clearances.min()) if len(clearances) else np.inf)
         cost = debug['collision_cost'] + debug['path_length_cost'] + debug['path_constraint_cost']
         debug['total_cost'] = cost
         return (cost, debug, dense) if return_debug_dict else cost
 
-    def solve(self, start_joints, goal_joints, jaw, keypoints, keypoint_movable_mask, path_constraints):
-        """Returns the dense joint path (start excluded, goal last) and a debug dict (with 'success')."""
+    def solve(self, start_joints, goal_joints, jaw, keypoints, keypoint_movable_mask, path_constraints,
+              from_scratch=True):
+        """Returns the dense joint path (start excluded, goal last) and a debug dict (with 'success').
+        from_scratch=False: SLSQP from the straight line only, no dual_annealing fallback (bounded time, for
+        the tracked loop, which re-solves anyway)."""
         t0 = time.time()
         kinematics = self.env.kinematics
         bounds = kinematics.joint_limits_rad[:5]
@@ -60,8 +63,8 @@ class PathSolver:
         args = (bounds, start_joints, goal_joints, jaw, kinematics.T_base_gripper(np.r_[start_joints, jaw]),
                 keypoints, keypoint_movable_mask, path_constraints)
         local = dict(method='SLSQP', bounds=[(-1, 1)]*len(x0), options=self.config['minimizer_options'])
-        for from_scratch in (False, True):
-            if from_scratch:
+        for scratch in ((False, True) if from_scratch else (False,)):
+            if scratch:
                 result = dual_annealing(self.objective, bounds=[(-1, 1)]*len(x0), args=args, x0=x0, seed=0,
                                         maxfun=self.config['sampling_maxfun'], no_local_search=True)
             else:
@@ -71,6 +74,6 @@ class PathSolver:
                                     all(v <= self.config['constraint_tolerance'] for v in debug['path_violation']))
             if debug['success']:
                 break
-        debug.update(type='path_solver', from_scratch=from_scratch, num_control_points=num_control_points,
+        debug.update(type='path_solver', from_scratch=scratch, num_control_points=num_control_points,
                      num_poses=len(dense), solve_time=time.time()-t0)
         return dense, debug

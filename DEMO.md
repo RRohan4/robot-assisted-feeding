@@ -57,6 +57,23 @@ Stop at any time: **q / Esc** in the "Physical pickup" window, or **Ctrl+C**. Th
 
 A different object: `--object "red cup"` (the Molmo prompt becomes "Point to the center of the red cup.").
 
+## 3b. Feeding (breadstick to the mouth)
+
+Untested on hardware so far (sim only). Sit facing the robot, mouth ~30 cm in front of the base and
+~25 cm above the table, within view of the external camera. Breadstick on the table as for the block.
+
+```bash
+.venv/bin/python experiments/check_face_tracking.py        # red dot on the lips, line out of the face; no arm motion
+.venv/bin/python scripts/rekep_pickup.py --task feed --sim # no hardware: scripted moving face
+.venv/bin/python scripts/rekep_pickup.py --task feed       # plan with the real camera, nothing moves
+.venv/bin/python scripts/rekep_pickup.py --task feed --execute
+.venv/bin/python scripts/rekep_pickup.py --reset           # afterwards: it stops holding the food at the mouth
+```
+
+It grasps the stick 2.5 cm in from the end nearer the robot, lifts it, then follows the face until the free end
+is 2.5 cm in front of the lips, pointing into the mouth (within 35 deg), and stops. Within 15 cm of the mouth no
+joint moves faster than 0.1 rad/s. If the face is lost for 2 s, it stops and holds.
+
 ## 4. What to show
 
 Each run saves a folder `outputs/rekep/<time>/`:

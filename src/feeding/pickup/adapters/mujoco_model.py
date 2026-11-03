@@ -1,4 +1,5 @@
 """Model-based kinematics, usable with simulated or hardware joint readings."""
+import copy
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from itertools import combinations
@@ -55,6 +56,13 @@ class MujocoKinematics:
                               or self.model.body_weldid[self.model.body_parentid[wb]] == wa):
                 continue
             self._pairs.append((a, b))
+
+    def fork(self):
+        """A copy with its own MjData, for use from another thread (the model is shared and only read)."""
+        other = copy.copy(self)
+        other._data = mujoco.MjData(self.model)
+        other.joint_limits_rad = self.joint_limits_rad.copy()
+        return other
 
     def _update(self, joints_rad):
         self._data.qpos[self._qadr] = joints_rad

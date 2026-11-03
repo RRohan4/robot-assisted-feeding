@@ -180,6 +180,20 @@ def solve(run, clicks):
         for (i, _), e in zip(clicks, err):
             if e > max(4., 3*np.median(err)):
                 print(f'  frame {i}: {e:.1f} px off, probably a mis-click (rerun with --label to fix)', flush=True)
+        # Depth check: calibrated tip distance / measured depth at the click is the factor the ReKep config
+        # applies to depth (depth_scale_correction); thin tips at the image edge read the background, so median.
+        ratios = []
+        for ((i, (u, v)), G) in zip(clicks, mujoco_T):
+            camera = np.linalg.inv(T) @ np.r_[G[:3, :3] @ offset + G[:3, 3], 1]
+            window = np.load(run/f'depth_{i:02d}.npy')[max(v-3, 0):v+4, max(u-3, 0):u+4]*record['depth_scale']
+            if np.count_nonzero(window) >= 5:
+                ratios.append(camera[2]/np.median(window[window > 0]))
+        ratios = np.array(ratios)
+        good = ratios[np.abs(ratios-np.median(ratios)) < .05]
+        if len(good):
+            results['depth_scale_correction'] = dict(median=float(np.median(good)), points=len(good))
+            print(f'[depth check] calibrated / measured depth: median {np.median(good):.3f} over {len(good)} tips '
+                  f'(config depth_scale_correction should match within ~0.01)', flush=True)
     (run/'results.json').write_text(json.dumps({'clicks': clicks, **results}, indent=1, default=float)+'\n')
 
 

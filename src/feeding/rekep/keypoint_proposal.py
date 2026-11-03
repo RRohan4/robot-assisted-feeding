@@ -4,12 +4,17 @@ ReKep: SAM masks + DINOv2 features are clustered into candidate keypoints, which
 are drawn as numbered marks for the VLM to choose from.
 
 Ours: Molmo points at each named object (one point; it is reliable for centres,
-not for ends), the calibrated external depth camera segments the object as the
-points standing on a locally fitted support surface, and the keypoints are read
-off its 3D shape. Per object, in order:
+not for ends), SAM 2 segments the object from that point (ReKep also uses SAM),
+and the aligned depth turns the mask's pixels into 3D points in the robot frame
+(depth pixel (u, v) is colour pixel (u, v)). Mask pixels without depth or not
+standing on the locally fitted support surface are dropped, which also removes
+SAM's occasional shadow or table. Without SAM (use_sam false, or it fails) the
+object is the depth points standing on the surface, connected to Molmo's point.
+The keypoints are read off the object's 3D shape. Per object, in order:
     0 top centre (the grasp keypoint)
-    1, 2 the two ends of the long axis on the top
+    1, 2 the two ends of the long axis on the top, 1 being the end nearer the robot base
     3 the support-surface point under the centre used so we can check if we lifted off the ground
+    4, 5 grip points on the top, end_grasp_inset in from ends 1 and 2 (to hold food by one end)
 They are drawn as numbered marks on the image, as in ReKep.
 """
 import json
@@ -43,7 +48,8 @@ class KeypointProposer:
         keypoints, masks, scene = [], [], None
         for name in object_names:
             pixel = self._point(rgb, self.config['prompt'].format(name), output_dir)
-            obj = self._segment(points, depth, pixel)
+            sam_masks = self._sam_masks(pixel, output_dir) if self.config['use_sam'] else None
+            obj = self._segment(points, depth, pixel, sam_masks)
             if obj['axis_ratio'] < self.config['min_axis_ratio']:
                 raise ValueError(f'{name}: long axis is ambiguous (ratio {obj["axis_ratio"]:.1f})')
             keypoints += obj['keypoints']
@@ -67,6 +73,21 @@ class KeypointProposer:
             raise ValueError(f'Molmo found nothing for {prompt!r}: {result["raw"]}')
         return np.round(result['points'][0]).astype(int)
 
+    def _sam_masks(self, pixel, output_dir):
+        """SAM 2 candidate masks (best predicted IoU first) for Molmo's point, on the same remote GPU; the
+        image is already there from _point. None if SAM fails, so the depth segmentation is used instead."""
+        env = dict(os.environ, SSH_AUTH_SOCK=os.path.expanduser('~/.ssh/agent.sock'))
+        host = self.config['molmo_host']
+        try:
+            out = subprocess.run(['ssh', host, f'{self.config["sam_command"]} external.png {pixel[0]} {pixel[1]} sam.npz'],
+                                 check=True, env=env, capture_output=True, text=True).stdout
+            subprocess.run(['scp', '-q', f'{host}:molmo_exp/sam.npz', str(output_dir/'sam.npz')], check=True, env=env)
+        except subprocess.CalledProcessError as error:
+            print(f'SAM failed, using depth segmentation: {error.stderr.strip()[-300:]}', flush=True)
+            return None
+        (output_dir/'sam.json').write_text(next(l for l in out.splitlines() if l.startswith('RESULT '))[7:]+'\n')
+        return np.load(output_dir/'sam.npz')['masks']
+
     @staticmethod
     def _backproject(depth, K, T):
         H, W = depth.shape
@@ -74,7 +95,7 @@ class KeypointProposer:
         rays = np.linalg.solve(K, np.stack([u, v, np.ones_like(u)], -1).reshape(-1, 3).T).T
         return (rays*depth.reshape(-1, 1)) @ T[:3, :3].T + T[:3, 3]
 
-    def _segment(self, P, depth, pixel):
+    def _segment(self, P, depth, pixel, sam_masks=None):
         c = self.config
         H, W = depth.shape
         u0, v0 = pixel
@@ -86,14 +107,26 @@ class KeypointProposer:
             & (np.abs(P[:, 2]-seed[2]) < .15)
         normal, offset = self._fit_support_plane(P[near])
         height = P @ normal + offset
-        mask = (near & (height > c['min_height']) & (height < c['max_height'])).reshape(H, W).astype(np.uint8)
-        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
-        _, labels = cv2.connectedComponents(mask)
-        votes = np.bincount(labels[v0-3:v0+4, u0-3:u0+4].ravel(), minlength=labels.max()+1)
-        votes[0] = 0
-        if votes.max() == 0:
-            raise ValueError('Nothing stands above the support surface at the pointed pixel')
-        mask = labels == np.argmax(votes)
+        mask = None
+        for candidate in [] if sam_masks is None else sam_masks:
+            # Keep SAM's pixels that have depth and stand on the surface; take the best-scored candidate that is
+            # mostly such pixels (not the table or a shadow) and still has enough of them.
+            standing = candidate.reshape(-1) & near & (height > c['sam_min_height']) & (height < c['max_height'])
+            with_depth = np.count_nonzero(candidate.reshape(-1) & (depth.reshape(-1) > 0))
+            if np.count_nonzero(standing) >= 50 and np.count_nonzero(standing) > .5*with_depth:
+                mask = standing.reshape(H, W)
+                break
+        if mask is None:
+            if sam_masks is not None:
+                print('No SAM mask stands on the surface, using depth segmentation', flush=True)
+            mask = (near & (height > c['min_height']) & (height < c['max_height'])).reshape(H, W).astype(np.uint8)
+            mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+            _, labels = cv2.connectedComponents(mask)
+            votes = np.bincount(labels[v0-3:v0+4, u0-3:u0+4].ravel(), minlength=labels.max()+1)
+            votes[0] = 0
+            if votes.max() == 0:
+                raise ValueError('Nothing stands above the support surface at the pointed pixel')
+            mask = labels == np.argmax(votes)
         pts, h = P[mask.reshape(-1)], height[mask.reshape(-1)]
         top = pts[h > np.percentile(h, 40)]
         centre = top[:, :2].mean(0)
@@ -101,13 +134,17 @@ class KeypointProposer:
         axis, across = Vt[0], Vt[1]
         along = (top[:, :2]-centre) @ axis
         lo, hi = np.percentile(along, [2, 98])
+        if np.linalg.norm(centre+hi*axis) < np.linalg.norm(centre+lo*axis):  # end 1 nearer the robot base
+            axis, lo, hi = -axis, -hi, -lo
+        inset = min(c['end_grasp_inset'], (hi-lo)/4)
         top_height = np.percentile(h, 90)
         on_surface = lambda xy: np.r_[xy, -(normal[:2] @ xy + offset)/normal[2]]
         lift = lambda xy: on_surface(xy) + normal*top_height
         return dict(mask=mask, normal=normal, offset=offset, height=float(top_height),
                     width=float(np.ptp(np.percentile((top[:, :2]-centre) @ across, [2, 98]))),
                     axis_ratio=float(s[0]/s[1]),
-                    keypoints=[lift(centre), lift(centre+lo*axis), lift(centre+hi*axis), on_surface(centre)])
+                    keypoints=[lift(centre), lift(centre+lo*axis), lift(centre+hi*axis), on_surface(centre),
+                               lift(centre+(lo+inset)*axis), lift(centre+(hi-inset)*axis)])
 
     def _fit_support_plane(self, Q, iterations=400, inlier=.004):
         """RANSAC for the roughly horizontal plane with the most support points."""

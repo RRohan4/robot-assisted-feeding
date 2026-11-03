@@ -108,7 +108,8 @@ class FaceFinder:
         self.crop = None
 
     def __call__(self, frame: np.ndarray) -> np.ndarray | None:
-        """Landmarks in frame pixels, or None if no face."""
+        """Landmarks in frame pixels, or None if no face. self.z then holds MediaPipe's relative depth of each
+        landmark (pixels, the same scale as x; smaller is nearer the camera)."""
         if self.crop is None:
             self.crop = self.search[self.tries % len(self.search)]
             self.tries += 1
@@ -120,6 +121,7 @@ class FaceFinder:
             self.crop = None
             return None
         pts = np.array([[p.x * w + x, p.y * h + y] for p in result.face_landmarks[0]])
+        self.z = np.array([p.z * w for p in result.face_landmarks[0]])  # relative depth, in pixels like x
         side = int(np.clip(2.5 * np.ptp(pts, axis=0).max(), 192, self.size.min()))
         x, y = np.clip((pts.min(0) + pts.max(0) - side) / 2, 0, self.size - side).astype(int)
         self.crop = (int(x), int(y), side, side)

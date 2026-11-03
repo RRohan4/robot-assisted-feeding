@@ -70,14 +70,18 @@ class SO101Hardware:
     def command_joints(self, target_rad, *, max_delta_rad):
         target = np.asarray(target_rad)
         current = self.joint_positions()
-        arm_error = np.max(np.abs(target[:5]-current[:5]))
+        arm_error = np.abs(target[:5]-current[:5])
         jaw_command_step = abs(target[-1]-self.last[-1])
-        if arm_error > max_delta_rad or jaw_command_step > max_delta_rad:
-            raise ValueError('Arm tracking error or jaw command increment exceeds its bound')
+        if arm_error.max() > max_delta_rad or jaw_command_step > max_delta_rad:
+            worst = int(np.argmax(arm_error))
+            raise ValueError(f'Arm tracking error or jaw command increment exceeds its bound: {JOINT_NAMES[worst]} '
+                             f'{np.rad2deg(arm_error[worst]):.1f} deg from the command, jaw step '
+                             f'{np.rad2deg(jaw_command_step):.1f} deg')
         if not self.enabled:
             raise ValueError('Torque has not been enabled for this attempt')
         self.reader.robot.bus.sync_write('Goal_Position', self.motor_targets(target))
         self.last = target.copy()
+        return current
 
     def grip_resistance(self, *, closed_jaw, reference_jaw,
                         reference_tolerance=.08, minimum_resistance=.08,

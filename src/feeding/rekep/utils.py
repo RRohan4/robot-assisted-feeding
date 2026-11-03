@@ -11,13 +11,41 @@ def get_config(path=None):
     return yaml.safe_load(Path(path or CONFIG).read_text())
 
 
-def load_functions_from_txt(txt, get_grasping_cost_fn):
-    """Same contract as ReKep: execute a file of constraint functions and return them in definition order."""
+def load_functions_from_txt(txt, get_grasping_cost_fn, food_clearance_fn=None):
+    """Same contract as ReKep: execute a file of constraint functions and return them in definition order.
+    Helpers the programs may call: get_grasping_cost_by_keypoint_idx(i) and food_clearance(keypoints)."""
     if not txt.strip():
         return []
-    namespace = {'np': np, 'get_grasping_cost_by_keypoint_idx': get_grasping_cost_fn}
+    namespace = {'np': np, 'get_grasping_cost_by_keypoint_idx': get_grasping_cost_fn,
+                 'food_clearance': food_clearance_fn}
     exec(txt, namespace)
     return [f for name, f in namespace.items() if name.startswith('stage') and callable(f)]
+
+
+def smooth_hinge(violation, softness):
+    """max(violation, 0) with the corner rounded over about `softness` (softplus), so the penalty's slope
+    ramps from 0 to 1 instead of jumping where a constraint becomes active."""
+    return softness*np.logaddexp(0., np.asarray(violation, float)/softness)
+
+
+def food_clearance(keypoints, shape, plane_softness, food_softness, samples=10):
+    """Smooth signed distance (m) from the food to the head; negative inside it.
+
+    Head: `shape`, the convex hull of the fitted face (face_tracking.hull_planes) as planes in the face frame
+    (origin at the mouth, keypoint 6; x along mouth -> feed point, 6 -> 7, horizontal; z up). Outside a convex
+    shape the distance is about the largest of the distances to its planes (never more than the true
+    distance, so conservative), taken here as a soft-max (temperature plane_softness). Food: `samples` points
+    from end 1 to end 2 (keypoints 1 and 2), so the nearest point slides along it; nearest by soft-min
+    (temperature food_softness, at most food_softness*log(samples) below the true minimum)."""
+    out = (keypoints[7]-keypoints[6])/np.linalg.norm(keypoints[7]-keypoints[6])
+    up = np.array([0., 0., 1.])
+    frame = np.c_[out, np.cross(up, out), up]
+    food = keypoints[1] + np.linspace(0., 1., samples)[:, None]*(keypoints[2]-keypoints[1])
+    planes = ((food-keypoints[6]) @ frame) @ shape[:, :3].T + shape[:, 3]
+    top = planes.max(1)
+    d = top + plane_softness*np.log(np.sum(np.exp((planes-top[:, None])/plane_softness), axis=1))
+    nearest = d.min()
+    return float(nearest - food_softness*np.log(np.sum(np.exp(-(d-nearest)/food_softness))))
 
 
 def normalize_vars(x, bounds):

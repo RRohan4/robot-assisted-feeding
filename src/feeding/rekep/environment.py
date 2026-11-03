@@ -2,11 +2,13 @@
 
 Real SO-101 + fixed external RealSense calibrated by experiments/realsense_ik_auto.py.
 In a dry run (execute=False) motion and gripper calls only update a virtual joint
-state, so the same main loop plans every stage without moving the arm.
+state and a virtual clock, so the same main loop plans every stage without moving
+the arm; with hardware=False (sim) the arm is not even connected.
 
 Keypoint tracking: ReKep re-reads keypoints every control step. The external
 camera loses the object behind the gripper, so keypoints are observed once and
-afterwards held keypoints follow the gripper rigidly.
+afterwards held keypoints follow the gripper rigidly. Keypoints that move on
+their own (the face, face_tracking.py) are set again every control step.
 """
 import json
 import time
@@ -38,8 +40,10 @@ class _NoWristCamera:
 
 
 class ReKepSO101Env:
-    def __init__(self, config, execute=False):
-        self.config, self.execute = config, execute
+    def __init__(self, config, execute=False, hardware=True):
+        assert hardware or not execute
+        self.config, self.execute, self.hardware = config, execute, hardware
+        self.sim_time = 0.
         load = lambda name: json.loads((CALIBRATION_DIR/name).read_text())
         saved = load('wrist_hand_eye.json')
         motors = load('wrist_motor_control.json')['motors']
@@ -59,6 +63,10 @@ class ReKepSO101Env:
     # ----- lifecycle
     def reset(self, unfold=True):
         """Connect and move to the halfway pose, the planning start (ReKep resets to a home pose)."""
+        if not self.hardware:  # sim: start at halfway with the jaw closed
+            self.reset_joints = self._pose(self.config['halfway_deg'])
+            self.q = np.r_[self.reset_joints, self.config['closed_jaw']]
+            return
         self.robot.connect()
         self._limit_to_hardware()
         self.reset_joints = self._pose(self.config['halfway_deg'])
@@ -120,9 +128,21 @@ class ReKepSO101Env:
         self.keypoints = np.asarray(keypoints, float)
         self.grasp_offsets = {}
 
+    def set_keypoints(self, indices, positions):
+        """Keypoints observed again (the tracked face)."""
+        self.keypoints[list(indices)] = positions
+
     def get_keypoint_positions(self):
+        return self.keypoints_at(self.get_joint_positions())
+
+    def get_joint_positions(self):
+        """Arm joints and jaw, measured (one bus read)."""
+        return (self.robot.joint_positions() if self.execute else self.q).copy()
+
+    def keypoints_at(self, q):
+        """Keypoints with the held ones placed at the gripper pose of joints q."""
         positions = self.keypoints.copy()
-        T = self.get_ee_pose()
+        T = self.kinematics.T_base_gripper(q)
         for i, local in self.grasp_offsets.items():
             positions[i] = T[:3, :3] @ local + T[:3, 3]
         return positions
@@ -140,33 +160,83 @@ class ReKepSO101Env:
     def get_ee_pose(self):
         return self.kinematics.T_base_gripper(np.r_[self.get_arm_joint_positions(), self.get_jaw()])
 
+    def get_command_arm(self):
+        """Last commanded arm joints (where the arm is headed; P-only servos sag a degree or two short)."""
+        return (self.robot.last if self.execute else self.q)[:5].copy()
+
+    def get_commanded_ee_pose(self):
+        """From the last command, without reading the bus (safe from the face-tracking thread)."""
+        return self.kinematics.T_base_gripper(self.robot.last if self.execute else self.q)
+
+    def now(self):
+        return time.monotonic() if self.execute else self.sim_time
+
     # ----- actions
     def execute_path(self, path, speed, jaw):
         """Follow the dense joint path with one quintic timing over its length, then wait to arrive."""
         start = np.r_[self.get_arm_joint_positions(), jaw]
         path = np.vstack([start, np.c_[path, np.full(len(path), jaw)]])
-        if not self.execute:
-            self.q = path[-1].copy()
-            return
         lengths = np.r_[0, np.cumsum(np.max(np.abs(np.diff(path, axis=0)), axis=1))]
         duration = max(1.875*lengths[-1]/speed, self.config['step_seconds'])
-        t0 = time.monotonic()
-        while (t := time.monotonic()-t0) < duration:
+        if not self.execute:
+            self.q = path[-1].copy()
+            self.sim_time += duration
+            return
+        # The trajectory clock runs slower while the arm lags its last command and stops at lag_stop, so a
+        # lagging joint (P-only servos fall a few degrees behind at full speed) catches up instead of
+        # tripping the 0.1 rad tracking bound; stopped for stall_seconds means it is stuck.
+        t, rate, last, stalled = 0., 1., time.monotonic(), 0.
+        while t < duration:
+            now = time.monotonic()
+            t, stalled = t+rate*(now-last), (stalled+now-last if rate == 0 else 0.)
+            last = now
+            if stalled > self.config['stall_seconds']:
+                raise ValueError(f'Arm stalled on the way: {np.rad2deg(lag):.1f} deg behind its command')
             s = quintic(min(1., t/duration))*lengths[-1]
             target = np.array([np.interp(s, lengths, path[:, j]) for j in range(6)])
             if np.min(self.kinematics.clearances(target)) < 0:
                 raise ValueError('Commanded pose would collide with the table or robot')
-            self.robot.command_joints(target, max_delta_rad=.1)
+            rate, lag = self._command_lagging(target)
             self.robot.wait(self.config['step_seconds'])
         self.robot.command_joints(path[-1], max_delta_rad=.1)
         self._settle(path[-1])
+
+    def stream(self, target, measured):
+        """Command arm joints `target` (the next point along a followed path), at most stream_lead_deg ahead of
+        the `measured` joints (a lagging joint waits, well inside the 0.1 rad tracking bound). Does not wait.
+        Returns False, without moving, if the pose would collide with the table or the robot itself."""
+        lead = np.deg2rad(self.config['stream_lead_deg'])
+        q = np.r_[np.clip(target, measured-lead, measured+lead), self.get_command_jaw()]
+        if np.min(self.kinematics.clearances(q)) < 0:
+            return False
+        if self.execute:
+            self.robot.command_joints(q, max_delta_rad=.1)
+        else:
+            self.q = q
+        return True
+
+    def _command_lagging(self, target):
+        """Command `target`; returns the speed fraction for the next step (1 while every joint is within
+        lag_free_deg of its previous command, down to 0 at lag_stop_deg) and that lag (rad)."""
+        previous = self.robot.last.copy()
+        current = self.robot.command_joints(target, max_delta_rad=.1)
+        lag = np.max(np.abs(previous[:5]-current[:5]))
+        free, stop = np.deg2rad(self.config['lag_free_deg']), np.deg2rad(self.config['lag_stop_deg'])
+        return float(np.clip((stop-lag)/(stop-free), 0., 1.)), lag
+
+    def hold(self, seconds):
+        if self.execute:
+            self.robot.wait(seconds)
+        else:
+            self.sim_time += seconds
 
     def open_gripper(self):
         self._jaw_to(self.config['open_jaw'])
         self.grasp_offsets = {}
 
-    def close_gripper(self, grasp_keypoint):
-        """Advance the jaw target even when the object stalls it; then attach the keypoint to the gripper."""
+    def close_gripper(self, grasp_keypoint, attached=()):
+        """Advance the jaw target even when the object stalls it; then attach the grasped keypoint and the
+        other keypoints on the same object (`attached`) to the gripper."""
         self._jaw_to(self.config['closed_jaw'], allow_stall=True)
         if self.execute:  # the jaw trails its command; judge the grip only once it has stopped on the object
             start, last = time.monotonic(), self.get_jaw()
@@ -177,15 +247,17 @@ class ReKepSO101Env:
                     break
                 last = jaw
         T = self.get_ee_pose()
-        self.grasp_offsets[grasp_keypoint] = T[:3, :3].T @ (self.keypoints[grasp_keypoint]-T[:3, 3])
+        for i in {grasp_keypoint, *attached}:
+            self.grasp_offsets[i] = T[:3, :3].T @ (self.keypoints[i]-T[:3, 3])
 
     def is_grasping(self):
+        """The jaw stopped on something: at least grip_min_resistance (rad) more open than its closed command.
+        Not checked against the measured width: the object can sit rotated in the jaws."""
         if not self.execute:
             return True
-        reference = jaw_reference_for_width(self.kinematics, self.object_width)
-        closed = self.config['closed_jaw']
-        return self.robot.grip_resistance(closed_jaw=closed, reference_jaw=reference,
-                                          minimum_resistance=min(.08, .5*(reference-closed)))
+        jaw, command = self.get_jaw(), self.robot.last[5]
+        self.last_grip = dict(jaw=float(jaw), command=float(command), resistance=float(jaw-command))
+        return jaw-command >= self.config['grip_min_resistance']
 
     def fold_to_rest(self, open_at_halfway=False, speed=None):
         """Rise to halfway, then fold into the rest pose and release torque."""
@@ -197,6 +269,15 @@ class ReKepSO101Env:
         if open_at_halfway:
             self.open_gripper()
         self._fold(np.r_[self._pose(self.config['rest_deg'])[:4], q[4], self.robot.jaw_to_model(2)])
+        self.release()
+
+    def at_rest(self, tolerance_deg=5.):
+        """Folded into the rest pose (where releasing torque leaves the arm resting on itself)."""
+        rest = self._pose(self.config['rest_deg'])[:4]
+        return bool(np.max(np.abs(self.get_arm_joint_positions()[:4]-rest)) < np.deg2rad(tolerance_deg))
+
+    def release(self):
+        """Torque off; only call at rest."""
         if self.execute:
             self.robot.reader.robot.bus.disable_torque(num_retry=2)
             self.robot.enabled = False
@@ -241,7 +322,7 @@ class ReKepSO101Env:
             return
         target = self.robot.last.copy()
         speed, step = .5, self.config['step_seconds']
-        seconds = max(2., abs(jaw-target[5])/speed + .5)
+        seconds = abs(jaw-target[5])/speed + .3
         for _ in range(round(seconds/step)):
             target[5] = jaw if abs(jaw-target[5]) < speed*step else target[5] + np.sign(jaw-target[5])*speed*step
             self.robot.command_joints(target, max_delta_rad=.1)
@@ -253,10 +334,14 @@ class ReKepSO101Env:
         joints = slice(0, 5)
         start = time.monotonic()
         tolerance = np.deg2rad(self.config['settle_tolerance_deg'])
-        while np.max(np.abs((goal-self.robot.joint_positions())[joints])) > tolerance:
-            if time.monotonic()-start > self.config['settle_timeout']:
-                error = np.rad2deg(np.max(np.abs((goal-self.robot.joint_positions())[joints])))
-                if error > 3.:  # the old controller allowed 3 deg; small gravity sag lands just past 1.5
+        last = self.robot.joint_positions()
+        while np.max(np.abs((goal-last)[joints])) > tolerance:
+            self.robot.wait(.02)
+            now = self.robot.joint_positions()
+            error = np.rad2deg(np.max(np.abs((goal-now)[joints])))
+            stopped = np.rad2deg(np.max(np.abs((now-last)[joints]))) < .1
+            if (stopped and error < 3.) or time.monotonic()-start > self.config['settle_timeout']:
+                if error > 3.:  # P-only servos stop a degree or two short under gravity; more is wrong
                     raise ValueError(f'Arm did not settle: worst joint error {error:.1f} deg')
                 return
-            self.robot.wait(.02)
+            last = now

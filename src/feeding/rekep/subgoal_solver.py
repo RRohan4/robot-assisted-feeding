@@ -9,13 +9,15 @@ sum of costs; each constraint enters as 200 * max(cost, 0):
                      finger closing axis perpendicular to the object's long axis
     subgoal    200   this stage's sub-goal constraints
     path       200   this stage's path constraints
+(ours: max(cost, 0) is rounded over hinge_softness, see utils.smooth_hinge)
 Keypoints held by the gripper move with the candidate gripper pose, as in ReKep.
 
 Deviation: ReKep optimises the 6-DoF end-effector pose and adds an IK
 reachability cost. The SO-101 has 5 joints, so most 6-DoF poses are not
 reachable; we optimise the joint angles directly and that cost disappears.
 Optimisers as ReKep: dual_annealing with an SLSQP local search from scratch,
-plain SLSQP when warm-started from the previous solution.
+plain SLSQP when warm-started from the previous solution (initial_guess; the
+current joints when none is given).
 """
 import time
 
@@ -23,7 +25,7 @@ import numpy as np
 from scipy.optimize import dual_annealing, minimize
 from scipy.spatial.transform import Rotation
 
-from .utils import normalize_vars, transform_keypoints, unnormalize_vars
+from .utils import normalize_vars, smooth_hinge, transform_keypoints, unnormalize_vars
 
 
 class SubgoalSolver:
@@ -49,14 +51,15 @@ class SubgoalSolver:
         moved = transform_keypoints(T @ np.linalg.inv(T_current), keypoints, keypoint_movable_mask)
         debug['subgoal_violation'] = [float(f(T[:3, 3], moved)) for f in goal_constraints]
         debug['path_violation'] = [float(f(T[:3, 3], moved)) for f in path_constraints]
-        debug['subgoal_constraint_cost'] = w['subgoal']*np.sum(np.clip(debug['subgoal_violation'], 0, None))
-        debug['path_constraint_cost'] = w['path']*np.sum(np.clip(debug['path_violation'], 0, None))
+        soft = self.config['hinge_softness']  # ReKep: max(cost, 0); rounded so the gradient does not jump
+        debug['subgoal_constraint_cost'] = w['subgoal']*np.sum(smooth_hinge(debug['subgoal_violation'], soft))
+        debug['path_constraint_cost'] = w['path']*np.sum(smooth_hinge(debug['path_violation'], soft))
         cost = sum(v for k, v in debug.items() if k.endswith('_cost'))
         debug['total_cost'] = cost
         return (cost, debug) if return_debug_dict else cost
 
     def solve(self, current_joints, jaw, keypoints, keypoint_movable_mask, goal_constraints, path_constraints,
-              is_grasp_stage, grasp_axis=None, from_scratch=False):
+              is_grasp_stage, grasp_axis=None, from_scratch=False, initial_guess=None):
         """Returns the five arm joints at the sub-goal and a debug dict (with 'success')."""
         start = time.time()
         kinematics = self.env.kinematics
@@ -64,7 +67,7 @@ class SubgoalSolver:
         T_current = kinematics.T_base_gripper(np.r_[current_joints, jaw])
         args = (bounds, jaw, T_current, keypoints, keypoint_movable_mask, goal_constraints, path_constraints,
                 is_grasp_stage, np.zeros(3) if grasp_axis is None else grasp_axis, self.env.reset_joints)
-        x0 = np.clip(normalize_vars(current_joints, bounds), -1, 1)
+        x0 = np.clip(normalize_vars(current_joints if initial_guess is None else initial_guess, bounds), -1, 1)
         local = dict(method='SLSQP', bounds=[(-1, 1)]*5, options=self.config['minimizer_options'])
         if from_scratch:
             result = dual_annealing(self.objective, bounds=[(-1, 1)]*5, args=args, x0=x0, seed=0,

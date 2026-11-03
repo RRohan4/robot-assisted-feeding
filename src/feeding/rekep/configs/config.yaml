@@ -12,19 +12,51 @@ keypoint_proposer:
   molmo_host: user@gpu-server
   molmo_command: cd ~/molmo_exp && .venv/bin/python point_one.py  # experiments/molmo/point_one.py on that host
   prompt: Point to the center of the {}.
+  use_sam: true              # SAM 2 mask from Molmo's point (falls back to depth segmentation)
+  sam_command: cd ~/molmo_exp && .venv/bin/python segment_one.py  # experiments/molmo/segment_one.py on that host
+  sam_min_height: 0.003      # SAM pixels this far above the surface count as the object (depth noise ~2 mm)
   support_radius: 0.12       # m around Molmo's point used to fit the support surface
   min_height: 0.008          # object = points this far above the surface ...
   max_height: 0.08           # ... and below this
   min_axis_ratio: 1.5        # below this the long axis (and so the yaw) is ambiguous
+  end_grasp_inset: 0.015     # grip points 4/5 sit this far in from each end (at most a quarter of the length)
 
 constraint_generator:
   lift_height: 0.06          # stage-2 subgoal: object centre at least this far above its starting surface point
   lift_xy_tolerance: 0.02
+  lineup_tolerance: 0.015    # stage 3 (line up): free end within this of the line-up point
+  feed_tolerance: 0.01       # stage 4 (approach): free end within this of the feed point
+  corridor_radius: 0.015     # stage 4: free end within this of the line-up point -> mouth line
+  feed_max_angle_deg: 30     # ... and pointing within this of straight into the mouth
+  feed_level_deg: 25         # ... and level within this
+  feed_clearance: 0.045      # ... with the whole object at least this far from the fitted face (utils.food_clearance)
+  face_plane_softness: 0.001 # ... soft-max temperature over the face hull's planes (m)
+  clearance_softness: 0.003  # ... soft-min temperature over points along the object (m)
+
+feeding:                     # the tracked feed stage (main._execute_tracked_stage) and face tracking
+  standoff: 0.055            # feed point this far in front of the lips (horizontally)
+  lineup_distance: 0.12      # line-up point this far in front of the lips, where the approach starts
+  unlock_slack: 0.02         # locked at the mouth: re-align only if a constraint is off by more than this
+  lock_joint_deg: 1.0        # ... also lock once the solution is within this of the arm and within unlock_slack
+  face_min_cutoff: 1.0       # One Euro filter on the face pose: cutoff (Hz) when still ...
+  face_beta_position: 20.0   # ... rising by this per m/s of mouth speed ...
+  face_beta_rotation: 2.0    # ... and by this per rad/s of head rotation
+  face_shape_smoothing: 0.2  # the face's shape (hull) is averaged over frames with this weight on the newest
+  control_period: 0.1        # dry runs: s of sim time per re-solve (on hardware the solver runs flat out in the background)
+  speed: 1.0                 # rad/s, fastest joint; the peak of a travel_speed move (the arm's lag slows it if needed)
+  lost_timeout: 0.3          # a face observation older than this is stale
+  freeze_distance: 0.08      # face lost closer than this: keep the last target; further: hold still
+  lost_give_up: 2.0          # face lost this long even close up: hold still until it is back
+  face_wait: null            # after the lift, hold the food up waiting for a face (s; null: for ever)
+  max_failed_solves: 20
+  hold_at_mouth: 5.0         # s locked at the mouth before opening (dropping the food) and folding
 
 subgoal_solver:
   sampling_maxfun: 1500      # dual_annealing budget when solving from scratch
-  minimizer_options: {maxiter: 200, ftol: 1.0e-9}
+  minimizer_options: {maxiter: 200, ftol: 1.0e-9}  # pickup; 600/40/1e-6 left the grasp 30 deg off the object
+  tracked_minimizer_options: {maxiter: 40, ftol: 1.0e-6}  # feeding re-solves (background, warm): coarse and fast
   constraint_tolerance: 0.003  # m; a constraint counts as met when its cost is at most this
+  hinge_softness: 0.001      # constraint penalty max(c, 0) rounded over this, for smooth gradients
   clearance: 0.005           # m kept from table and self-collision
   grasp_axis_tolerance: 0.15 # |closing axis . object long axis| allowed at a grasp
   weights: {collision: 0.8, init_pose: 1.0, reset_reg: 0.2, grasp: 10.0, subgoal: 200.0, path: 200.0}
@@ -32,6 +64,9 @@ subgoal_solver:
 path_solver:
   sampling_maxfun: 1500
   minimizer_options: {maxiter: 150, ftol: 1.0e-8}
+  tracked_minimizer_options: {maxiter: 20, ftol: 1.0e-6}  # feeding re-solves (background, warm)
+  tracked_interpolate_step_rad: 0.05  # ... with coarser collision/constraint samples along the path
+  hinge_softness: 0.001
   constraint_tolerance: 0.003
   clearance: 0.005
   control_point_step_rad: 0.5  # one more control point per this much joint travel, 3 to 6 in total
@@ -40,16 +75,21 @@ path_solver:
 
 env:
   port: /dev/ttyACM0
-  camera: {width: 640, height: 480, fps: 30, depth_frames: 10, depth_scale_correction: 0.957}
+  camera: {width: 640, height: 480, fps: 30, depth_frames: 10, depth_scale_correction: 0.973}  # matches the current calibration's depth check (earlier ones: 0.983, 1.006)
   travel_speed: 0.55         # rad/s; 0.8 let large wrist-roll swings trip the 0.1 rad tracking bound
   contact_speed: 0.2         # rad/s for the grasp descent and lift
   fold_speed: 0.25           # rad/s into and out of the self-contact rest pose
   step_seconds: 0.02         # with servo Acceleration below; 50 ms steps rattled (outputs/motion_smoothness.json)
   servo_acceleration: 30
-  settle_tolerance_deg: 0.5
+  settle_tolerance_deg: 0.5  # a move is done within this, or once the arm stops within 3 deg (gravity sag)
+  lag_free_deg: 2.0          # execute_path runs at full speed while every joint is within this of its last command,
+  lag_stop_deg: 4.5          # ... slows linearly and pauses its clock here; lag plus the next step stays under ~4.5 (bound 5.7)
+  stream_lead_deg: 4.0       # feeding stream: commands at most this far ahead of the measured joints
+  stall_seconds: 1.5         # paused this long: the arm is stuck, stop
   settle_timeout: 3.0
   open_jaw: 0.5
   closed_jaw: -0.1
   gripper_torque_limit: 300
+  grip_min_resistance: 0.04  # grasp check: jaw stopped at least this far (rad) open of its closed command
   halfway_deg: [0., 0., 0., 0.]        # LeRobot calibration mid-range pose (motor degrees)
   rest_deg: [9.9, -97.5, 96.4, 53.3]   # folded rest pose (motor degrees)
