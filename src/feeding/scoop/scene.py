@@ -39,6 +39,12 @@ class Spoon:
         # spoon frame in the gripperframe site: the neck is bent by mount_pitch towards the claw's +z
         # (x_spoon = cos b x + sin b z), i.e. a rotation of -b about the site y axis
         self.R_mount = np.array([[np.cos(b), 0, -np.sin(b)], [0, 1, 0], [np.sin(b), 0, np.cos(b)]])
+        # optional roll of the whole spoon about the site x axis, applied before the bend (side-mounted spoon:
+        # -90 puts the dish normal along site +y, the wrist-camera side, so the IK rolls the camera to the top)
+        r = np.deg2rad(s.get('mount_roll_deg', 0.))
+        if r:
+            Rx = np.array([[1, 0, 0], [0, np.cos(r), -np.sin(r)], [0, np.sin(r), np.cos(r)]])
+            self.R_mount = Rx @ self.R_mount
         # where the spoon frame's origin sits in the gripperframe site frame (m); 0 = at the site (sim spoon)
         self.mount_offset = np.array(s.get('mount_offset', [0., 0., 0.]), float)
         self.xc = s['neck'] + s['length']/2          # dish centre along the handle
