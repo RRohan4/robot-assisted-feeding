@@ -216,10 +216,12 @@ def _s(v, digits=6):
     return ' '.join(f'{float(x):.{digits}g}' for x in np.ravel(v))
 
 
-def claw_points(m, d, spoon_body, bodies=('gripper', 'moving_jaw_so101_v1', 'wrist'), reach=.14):
-    """Corner points of the claw/wrist collision geoms, in the spoon frame (for bowl-clearance planning)."""
+def claw_points(m, d, spoon_body, bodies=('gripper', 'moving_jaw_so101_v1', 'wrist', 'camera_mount'), reach=.14):
+    """Corner points of the claw/wrist collision geoms, in the spoon frame (for bowl-clearance planning).
+    camera_mount = the wrist camera housing: it hangs beside the claw and can clip the side rim during a deep drag."""
     p0, R0 = d.xpos[spoon_body], d.xmat[spoon_body].reshape(3, 3)
-    ids = {m.body(b).id for b in bodies}
+    names = {m.body(i).name for i in range(m.nbody)}
+    ids = {m.body(b).id for b in bodies if b in names}
     signs = np.array([[i, j, k] for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], float)
     pts = []
     for g in range(m.ngeom):
