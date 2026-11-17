@@ -309,13 +309,17 @@ class Main:
     def reset_to_rest(self, lift=.06):
         """Recovery from anywhere, even with the gripper on the table: lift straight up first (opening the
         jaw there could drive it into the table), rise to halfway, open, then fold to rest. Already folded:
-        only release torque."""
+        only release torque. Nearly folded (within near_rest_deg): fold straight in, jaw unchanged."""
         try:
             self.env.reset(unfold=False)
             q, jaw = self.env.get_arm_joint_positions(), self.env.get_command_jaw()
             if self.env.at_rest():  # already folded: nothing to move, only release torque
                 print('Already at rest: torque off', flush=True)
                 self.env.release()
+                return
+            if self.env.at_rest(self.config['env']['near_rest_deg']):  # partly folded: in self-contact in the
+                print('Nearly at rest: folding in, torque off', flush=True)  # model, so no lift; fold the rest of the way
+                self.env.fold_in()
                 return
             if self.env.get_ee_pose()[2, 3] < self.env.table_z + .08:  # near the table: lift clear first
                 above = self.env.get_ee_pose()[:3, 3] + np.array([0, 0, lift])
@@ -555,14 +559,18 @@ class Main:
         return axis/np.linalg.norm(axis)
 
     def _record(self, name, debug, quiet=False):
-        """Log a solve; a failure stops the task unless quiet (the tracked loop retries next step)."""
+        """Log a solve. Only a collision stops the task; a solution that misses a tolerance (constraint, grasp
+        angle) is used anyway, best effort, with a warning. quiet: log only (the tracked loop re-plans)."""
         self.debug_log.append({'step': name, **{k: v for k, v in debug.items() if k != 'sol'}})
         if quiet:
             return
         costs = {k[:-5]: round(float(v), 3) for k, v in debug.items() if k.endswith('_cost')}
         print(f'{name:28s} {"ok " if debug["success"] else "FAIL"} {debug["solve_time"]:5.2f}s  {costs}', flush=True)
+        if debug.get('min_clearance', 0.) < 0:
+            raise ValueError(f'{name} would collide with the table or the robot: {debug}')
         if not debug['success']:
-            raise ValueError(f'{name} failed: {debug}')
+            print(f'  {name}: misses a tolerance (constraints {np.round(debug.get("subgoal_violation", debug.get("path_violation", [])), 3).tolist()[:6]}, '
+                  f'grasp angle error {debug.get("grasp_axis_error", 0.):.2f}); using it anyway', flush=True)
 
 
 def main():

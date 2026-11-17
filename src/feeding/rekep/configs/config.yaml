@@ -58,7 +58,7 @@ subgoal_solver:
   constraint_tolerance: 0.003  # m; a constraint counts as met when its cost is at most this
   hinge_softness: 0.001      # constraint penalty max(c, 0) rounded over this, for smooth gradients
   clearance: 0.005           # m kept from table and self-collision
-  grasp_axis_tolerance: 0.15 # |closing axis . object long axis| allowed at a grasp
+  grasp_axis_tolerance: 0.3  # |closing axis . object long axis| at a grasp (~17 deg) before a warning
   weights: {collision: 0.8, init_pose: 1.0, reset_reg: 0.2, grasp: 10.0, subgoal: 200.0, path: 200.0}
 
 path_solver:
@@ -75,7 +75,7 @@ path_solver:
 
 env:
   port: /dev/ttyACM0
-  camera: {width: 640, height: 480, fps: 30, depth_frames: 10, depth_scale_correction: 0.973}  # matches the current calibration's depth check (earlier ones: 0.983, 1.006)
+  camera: {width: 640, height: 480, fps: 30, depth_frames: 10, depth_scale_correction: 1.0}  # raw depth; calibration depth checks read 0.97-1.01
   travel_speed: 0.55         # rad/s; 0.8 let large wrist-roll swings trip the 0.1 rad tracking bound
   contact_speed: 0.2         # rad/s for the grasp descent and lift
   fold_speed: 0.25           # rad/s into and out of the self-contact rest pose
@@ -93,3 +93,4 @@ env:
   grip_min_resistance: 0.04  # grasp check: jaw stopped at least this far (rad) open of its closed command
   halfway_deg: [0., 0., 0., 0.]        # LeRobot calibration mid-range pose (motor degrees)
   rest_deg: [9.9, -97.5, 96.4, 53.3]   # folded rest pose (motor degrees)
+  near_rest_deg: 20.0       # --reset within this of rest (every joint): fold straight in, no lift

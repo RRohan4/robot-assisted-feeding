@@ -271,6 +271,13 @@ class ReKepSO101Env:
         self._fold(np.r_[self._pose(self.config['rest_deg'])[:4], q[4], self.robot.jaw_to_model(2)])
         self.release()
 
+    def fold_in(self):
+        """From nearly folded straight into the rest pose (the fold refuses to lower the gripper), jaw and
+        wrist roll unchanged, then release torque."""
+        q = np.r_[self.get_arm_joint_positions(), self.get_command_jaw()]
+        self._fold(np.r_[self._pose(self.config['rest_deg'])[:4], q[4], q[5]])
+        self.release()
+
     def at_rest(self, tolerance_deg=5.):
         """Folded into the rest pose (where releasing torque leaves the arm resting on itself)."""
         rest = self._pose(self.config['rest_deg'])[:4]

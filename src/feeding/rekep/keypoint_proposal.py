@@ -64,6 +64,7 @@ class KeypointProposer:
         cv2.imwrite(str(path), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
         env = dict(os.environ, SSH_AUTH_SOCK=os.path.expanduser('~/.ssh/agent.sock'))
         host = self.config['molmo_host']
+        print(f'Asking Molmo on {host.split("@")[-1]} (up to ~1 min if it has to load the model)...', flush=True)
         subprocess.run(['scp', '-q', str(path), f'{host}:molmo_exp/external.png'], check=True, env=env)
         out = subprocess.run(['ssh', host, f'{self.config["molmo_command"]} external.png "{prompt}"'],
                              check=True, env=env, capture_output=True, text=True).stdout
@@ -78,6 +79,7 @@ class KeypointProposer:
         image is already there from _point. None if SAM fails, so the depth segmentation is used instead."""
         env = dict(os.environ, SSH_AUTH_SOCK=os.path.expanduser('~/.ssh/agent.sock'))
         host = self.config['molmo_host']
+        print('Segmenting with SAM 2...', flush=True)
         try:
             out = subprocess.run(['ssh', host, f'{self.config["sam_command"]} external.png {pixel[0]} {pixel[1]} sam.npz'],
                                  check=True, env=env, capture_output=True, text=True).stdout
