@@ -37,6 +37,8 @@ ARM = ['shoulder_pan', 'shoulder_lift', 'elbow_flex', 'wrist_flex']
 CALIBRATION = ROOT/'config/calibration'
 HALFWAY = np.zeros(4)                       # LeRobot calibration mid-range pose
 CENTER = np.array([6.6, -36.1, 6.6, 91.7])  # sim observation pose: claw about 20 cm above the board
+LOW_CENTER = np.array([0., 12., -5., 68.])    # --low: claw about 10 cm above the table, 33 cm out (camera mounted high)
+LOW_MAX_HEIGHT = .17                         # --low: claw stays below this height above the table (m)
 STEP = np.array([25., 15., 15., 25.])  # max perturbation per joint (deg) around the start pose
 MAX_DEG_PER_TICK = .6                  # about 18 deg/s at 30 Hz
 
@@ -73,7 +75,7 @@ class Model:
                    for f in np.linspace(0, 1, 15))
 
 
-def plan(model, start, roll, gripper, count, rng, candidates=400):
+def plan(model, start, roll, gripper, count, rng, candidates=400, max_height=None):
     """Feasible poses around start, far apart in claw position and pointing direction, as a short tour."""
     pool = []
     for _ in range(candidates):
@@ -81,6 +83,8 @@ def plan(model, start, roll, gripper, count, rng, candidates=400):
         q = model.q(a, roll, gripper)
         if model.safe(q):
             T = model.kinematics.T_base_gripper(q)
+            if max_height is not None and T[2, 3] > model.table_z + max_height:
+                continue
             pool.append((a, np.r_[T[:3, 3], .03*T[:3, 2]]))
     seen = [np.r_[model.kinematics.T_base_gripper(model.q(start, roll, gripper))[:3, 3], 0, 0, 0]]
     chosen = []
@@ -131,6 +135,7 @@ def label(run):
     clicks, i = {}, 0
     point = []
     cv2.namedWindow('Label claw tip')
+    cv2.moveWindow('Label claw tip', 40, 40)  # WSLg can open it off-screen
     cv2.setMouseCallback('Label claw tip', lambda e, x, y, *_: point.append((x, y)) if e == cv2.EVENT_LBUTTONDOWN else None)
     while i < len(poses):
         image = cv2.imread(str(run/f'color_{i:02d}.png'))
@@ -202,6 +207,9 @@ def main():
     parser.add_argument('--execute', action='store_true', help='Move the arm through the poses')
     parser.add_argument('--poses', type=int, default=15)
     parser.add_argument('--center', type=float, nargs=4, default=CENTER.tolist(), help='Pose (deg) to spread around')
+    parser.add_argument('--low', action='store_true', help='Low, flat poses for a camera mounted high: centre '
+                        f'{LOW_CENTER.tolist()}, claw kept under {LOW_MAX_HEIGHT} m above the table')
+    parser.add_argument('--max-height', type=float, default=None, help='Keep the claw below this height above the table (m)')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--label', help='Relabel and solve a saved run directory, no robot needed')
     args = parser.parse_args()
@@ -228,13 +236,15 @@ def main():
     try:
         robot.connect()
         start, roll, gripper = read_arm(robot)
-        center = np.array(args.center)
+        center = LOW_CENTER if args.low and args.center == CENTER.tolist() else np.array(args.center)
+        max_height = args.max_height if args.max_height is not None else (LOW_MAX_HEIGHT if args.low else None)
         for name, a in (('halfway', HALFWAY), ('center', center)):
             if not model.safe(model.q(a, roll, gripper)):
                 raise SystemExit(f'{name} pose {a} fails the model check')
         if not (model.above_table(start, HALFWAY, roll, gripper) and model.path_safe(HALFWAY, center, roll, gripper)):
             raise SystemExit('Route rest -> halfway -> center is not clear in the model')
-        poses = plan(model, center, roll, gripper, args.poses, np.random.default_rng(args.seed))
+        poses = plan(model, center, roll, gripper, args.poses, np.random.default_rng(args.seed), candidates=1200,
+                     max_height=max_height)
         print('Start (deg):', np.round(start, 1), '| roll', round(roll, 1), '| gripper', round(gripper, 1),
               '| route: halfway', HALFWAY, '-> center', center, flush=True)
         for n, a in enumerate(poses):
