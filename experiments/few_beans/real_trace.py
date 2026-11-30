@@ -48,6 +48,7 @@ class WristCam:
     def __init__(self, video_path):
         import cv2, threading
         self.cv2, self.frame, self.run, self.vw = cv2, None, True, None
+        self.burst, self.clock, self.n_burst = None, None, 0   # burst: a dir -> EVERY frame saved there as wr_<t>.jpg
         self.cap = cv2.VideoCapture(self.DEV, cv2.CAP_V4L2)
         self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG')); self.cap.set(3, 640); self.cap.set(4, 480)
         self.video_path = str(video_path)
@@ -60,6 +61,8 @@ class WristCam:
             if not ok:
                 time.sleep(.05); continue
             self.frame = f
+            if self.burst is not None:
+                self.cv2.imwrite(str(self.burst/f'wr_{self.clock():08.3f}.jpg'), f); self.n_burst += 1
             if time.monotonic() - t_w >= .2:
                 if self.vw is None:
                     self.vw = self.cv2.VideoWriter(self.video_path, self.cv2.VideoWriter_fourcc(*'mp4v'), 5, (f.shape[1], f.shape[0]))
@@ -74,6 +77,48 @@ class WristCam:
         self.cap.release()
         if self.vw is not None:
             self.vw.release()
+
+
+class RSBurst:
+    """Rohan Nov 29: the contact (landing, drag, wall, wrist-up, lift) is where a scoop works or fails: keep ONE
+    RealSense colour stream open and save every frame (rs_<t>.jpg, t = trace clock) to burst/, instead of a 3 s
+    get_cam_obs per keyframe (each opens the camera and waits out auto-exposure, holding the arm still meanwhile).
+    index.json: per frame t, file and the last logged joints (cmd, meas), for offline overlays."""
+
+    def __init__(self, cfg, d, clock, log, fps=30):
+        import pyrealsense2 as rs, threading
+        self.d, self.clock, self.log, self.latest, self.idx, self.run = d, clock, log, None, [], True
+        d.mkdir(exist_ok=True)
+        self.pipe = rs.pipeline(); c_ = rs.config()
+        c_.enable_stream(rs.stream.color, cfg['width'], cfg['height'], rs.format.bgr8, fps)
+        self.pipe.start(c_)
+        self.th = threading.Thread(target=self._loop, daemon=True); self.th.start()
+
+    def _loop(self):
+        import cv2
+        k = 0
+        while self.run:
+            try:
+                fr = self.pipe.wait_for_frames(1000)
+            except RuntimeError:
+                continue
+            k += 1
+            if k <= 20:                                        # auto-exposure settles
+                continue
+            img = np.asanyarray(fr.get_color_frame().get_data()).copy(); self.latest = img
+            t = self.clock(); f = f'rs_{t:08.3f}.jpg'
+            cv2.imwrite(str(self.d/f), img)
+            e = self.log[-1] if self.log else {}
+            self.idx.append(dict(t=round(t, 3), file=f, cmd=e.get('cmd'), meas=e.get('meas')))
+
+    def close(self):
+        self.run = False; self.th.join(2.)
+        try:
+            self.pipe.stop()
+        except Exception:
+            pass
+        (self.d/'index.json').write_text(json.dumps(self.idx))
+        return len(self.idx)
 
 
 class RealSim:
@@ -140,6 +185,51 @@ class RealTracer(TR.Tracer):
         if c is not None:
             self._pile = pile
         return None if c is None or d is None else dict(pile=pile, c=c, d=d, dm=dm, g=np.load(npz)['rgb'].mean(2).astype(np.float32))
+
+    GAP_PX = 10                                                      # the lip lands this far short of the strip's near end
+
+    @classmethod
+    def land_px(cls, L, c):
+        """Where the dish centroid should be (px) so the front lip sits GAP_PX short of the strip's near end c, on the
+        strip's line along the spoon axis: land there, drag forward along the axis through the strip."""
+        g = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS)
+        dv, du = np.nonzero(L['dm']); front = float(np.max((np.c_[du, dv] - L['d']) @ g))
+        return np.asarray(c, float) - (front + cls.GAP_PX)*g
+
+    def draw(self, L, tag, c=None, note='', name=None, land=None):
+        """keyframes/aim_<tag>.jpg: the wrist frame with what the aim saw and decided. Yellow = bean pile (SAM),
+        blue = dish mask + centroid, green = target (near end of the bean-richest strip), red arrow = the pixel error
+        the next move removes (target -> dish), note = the move in mm."""
+        try:
+            import cv2
+            img = cv2.cvtColor(np.load(str(self.kdir/f'aim_{tag}.npz'))['rgb'], cv2.COLOR_RGB2BGR)
+            for m_, col in ((L['pile'], (0, 255, 255)), (L['dm'], (255, 128, 0))):
+                cs, _ = cv2.findContours(m_.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                cv2.drawContours(img, cs, -1, col, 2)
+            d_ = tuple(int(x) for x in L['d']); cv2.circle(img, d_, 6, (255, 128, 0), -1)
+            if c is not None:
+                g = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS); h = np.array([-g[1], g[0]])
+                dv, du = np.nonzero(L['dm']); P = np.c_[du, dv] - L['d']; half = .5*np.ptp(P @ h)
+                ln = land if land is not None else np.asarray(c, float)
+                for sg in (-1, 1):                                   # the sweep: the dish-wide band it drags along (white)
+                    a_ = ln + sg*half*h
+                    cv2.line(img, tuple(int(x) for x in a_), tuple(int(x) for x in a_ + 400*g), (255, 255, 255), 1)
+                cv2.arrowedLine(img, tuple(int(x) for x in ln), tuple(int(x) for x in ln + 160*g), (255, 255, 255), 2, tipLength=.12)
+                c_ = tuple(int(x) for x in c); cv2.circle(img, c_, 6, (0, 255, 0), -1)   # green: the strip's near end
+                if land is not None:                                 # magenta: the dish outline where it should land
+                    sh = np.round(land - L['d']).astype(int)
+                    cs, _ = cv2.findContours(L['dm'].astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                    cv2.drawContours(img, [x + sh for x in cs], -1, (255, 0, 255), 2)
+                    cv2.circle(img, tuple(int(x) for x in land), 6, (255, 0, 255), -1)
+                    cv2.putText(img, 'land', tuple(int(x) for x in land + [10, 0]), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 0, 255), 2)
+                    cv2.putText(img, 'sweep', tuple(int(x) for x in ln + 170*g + [8, 0]), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 255, 255), 2)
+                tgt = land if land is not None else np.asarray(c, float)
+                cv2.arrowedLine(img, d_, tuple(int(x) for x in tgt), (0, 0, 255), 2, tipLength=.15)   # red: the move (dish now -> target)
+                note = f'err {np.linalg.norm(L["d"] - tgt):.0f} px  ' + note
+            cv2.putText(img, f'aim {tag}: {note}', (8, 22), cv2.FONT_HERSHEY_SIMPLEX, .55, (255, 255, 255), 2)
+            cv2.imwrite(str(self.kdir/f'aim_{name or tag}.jpg'), img)
+        except Exception as e:
+            print(f'[key] aim drawing {tag} failed: {e!r}', flush=True)
 
     @staticmethod
     def shift(A, B, r=30):
@@ -210,7 +300,7 @@ class RealTracer(TR.Tracer):
             self.say(f'aim: {msg}; moved {log["across_mm"]} mm across the drag line, {log["along_mm"]} mm along it')
             return p, q_cmd, st['q'], st['tm'], st['tc']
         go(p, .3)
-        L = self.look('0')
+        L = self.look('0'); L_tag = '0'
         if L is None:
             log['why'] = 'no pile'; return done('no bean pile in the wrist image')
         J = []
@@ -222,22 +312,28 @@ class RealTracer(TR.Tracer):
             if L1 is None:
                 break
             sh = self.shift(L, L1)
+            self.draw(L1, f'probe{i}', note=f'probe {"1 cm across" if i == 0 else "1 cm back"}: beans shifted {"none found" if sh is None else np.round(sh).tolist()} px')
             if sh is None:
                 break
-            J.append(sg*sh/.01); L = L1
+            J.append(sg*sh/.01); L = L1; L_tag = f'probe{i}'
         if len(J) < 2 or np.linalg.cond(np.column_stack(J)) > 10 or min(map(np.linalg.norm, J)) < 300:
             log['why'] = 'jacobian'; return done(f'probe moves gave no usable image Jacobian ({np.round(J).tolist()} px/m)')
         J = np.column_stack(J); log['J_px_per_m'] = np.round(J).tolist()
         t_s = None                                                   # the strip, kept between frames
         for it in range(4):                                          # 2. near end of the bean-richest strip onto the dish
-            c, t_s = self.chord(L, WB.SPOON_AXIS, t_s); e_px = L['d'] - c
-            log['steps'].append(dict(target_px=np.round(c).tolist(), dish_px=np.round(L['d']).tolist()))
+            c, t_s = self.chord(L, WB.SPOON_AXIS, t_s)
+            land = self.land_px(L, c); e_px = L['d'] - land               # Rohan Nov 29: straight to just short of the strip (no on-then-back)
+            log['steps'].append(dict(frame=L_tag, target_px=np.round(c).tolist(), land_px=np.round(land).tolist(), dish_px=np.round(L['d']).tolist(), err_px=round(float(np.linalg.norm(e_px)), 1)))
             if np.linalg.norm(e_px) < 15:
-                break
-            off = p + np.linalg.solve(J, e_px) @ np.array([w1, w2]) - p0   # each axis capped on its own
+                self.draw(L, L_tag, c, 'within 15 px: done', land=land); break
+            want = np.linalg.solve(J, e_px)                          # (across, along) m the image Jacobian asks for
+            off = p + want @ np.array([w1, w2]) - p0                 # each axis capped on its own
             tgt = p0 + np.clip(off @ w1, -o['aim_max'], o['aim_max'])*w1 + np.clip(off @ w2, -o['aim_max'], o['aim_max'])*w2
             while not ok(tgt) and np.linalg.norm(tgt - p) > .003:
                 tgt = p + .5*(tgt - p)
+            mv = np.array([(tgt - p) @ w1, (tgt - p) @ w2])*1e3
+            log['steps'][-1].update(want_mm=np.round(want*1e3, 1).tolist(), move_mm=np.round(mv, 1).tolist(), feasible=bool(ok(tgt)))
+            self.draw(L, L_tag, c, land=land, note=f'wants {want[0]*1e3:+.0f} across {want[1]*1e3:+.0f} along mm; moves {mv[0]:+.0f} / {mv[1]:+.0f}' + ('' if ok(tgt) else ' BLOCKED'))
             if not ok(tgt):
                 break
             go(tgt, max(.8, np.linalg.norm(tgt - p)/.02))
@@ -247,10 +343,12 @@ class RealTracer(TR.Tracer):
             sh = self.shift(L, L1)                                   # carry the strip into the new frame (relative to the dish)
             g_ = WB.SPOON_AXIS; h_ = np.array([-g_[1], g_[0]])
             t_s = None if sh is None else t_s + float((sh + L['d'] - L1['d']) @ h_)
-            L = L1
+            L = L1; L_tag = f'step{it}'
         log['back_mm'] = 0                                           # 3. back off until the dish is clear of the pile
         for k in range(7):
             touch = int((cv2.dilate(L['pile'].astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)[L['dm']].sum())
+            log.setdefault('back', []).append(dict(frame=L_tag, touch_px=touch))
+            self.draw(L, L_tag, note=f'back-off check: pile touches dish {touch} px' + (' -> 1 cm back' if touch else ' -> clear'), name=f'{L_tag}_backcheck')
             if not touch:
                 break
             if not ok(p - .01*w2):
@@ -259,7 +357,7 @@ class RealTracer(TR.Tracer):
             L1 = self.look(f'back{k}')
             if L1 is None:
                 break
-            L = L1
+            L = L1; L_tag = f'back{k}'
         return done(f'dish clear of the pile after {log["back_mm"]} mm back')
 
 
@@ -456,7 +554,7 @@ def main():
                           tilt=round(float(np.degrees(np.arccos(np.clip(tb.R[2, 2], -1, 1)))), 1))
         beans, pile_c, mask = (None, None, None) if a.no_pile else pile(obs, out, tb)
         refs = colour_refs(obs, tb, mask)
-        if beans is None and not a.no_pile and json.loads(a.opts).get('wrist_aim'):
+        if beans is None and not a.no_pile and json.loads(a.opts).get('wrist_aim', True):
             print('[pile] none in the RealSense view: starting over the bowl model\'s pool, the wrist camera aims', flush=True)
         elif beans is None and not a.no_pile:
             raise SystemExit('Not moving: no SAM bean mask (the entry must be on bare bowl; --no-pile to aim at the model pool)')
@@ -554,7 +652,7 @@ def main():
 
         sim = RealSim(env, ik, geo.spoon, jaw, cap, guard, limits, execute, transit, log)
         pol = dict(N.BASE, **N.PSTAR); pol.pop('repool', None); pol.update(N.REAL)
-        pol.update(wrist=False, cap=a.cap, hover=.04, stall_s=1.5, tuck_rise=.02, press=.008, speed=.015, back_v=.006, rim_stop=.015, exit_back=.02, land_rim=.035, land_centre=True)   # half speed (Rohan Nov 29: slower, key frames)   # robot (Nov 29 run): stop pushing when stalled, tuck while rising, press harder under the pile   # hover 4 cm (sim 6): lower = further from the bowl arm's claw over the wheel
+        pol.update(wrist=False, wrist_aim=True, cap=a.cap, hover=.04, stall_s=1.5, tuck_rise=.02, press=.008, speed=.015, back_v=.006, rim_stop=.015, exit_back=.02, land_rim=.035, land_centre=True)   # half speed (Rohan Nov 29: slower, key frames)   # robot (Nov 29 run): stop pushing when stalled, tuck while rising, press harder under the pile   # hover 4 cm (sim 6): lower = further from the bowl arm's claw over the wheel
         pol.update(json.loads(a.opts))
         if beans is not None:
             tilt_now = float(rec['cam_bowl']['tilt_deg']) if 'cam_bowl' in rec else float(rec['est']['tilt'])   # vs the TABLE (two-camera), not the spoon base z (5 deg apart)
@@ -572,7 +670,30 @@ def main():
                 'stopped at the bowl-arm keep-out': '3_slide_end', 'tracing the surface': '4_drag_start',
                 'tuck': '5_drag_end', 'wrist up': '5_drag_end', 'lift': '6_tucked'}
         kdir = out/'keyframes'; kdir.mkdir(exist_ok=True)
-        wcam = None
+        wcam, burst = None, [None]
+        bdir = out/'burst'
+        clock = lambda: time.monotonic() - (sim.t0 or 0.)
+
+        def burst_start():                           # every frame of both cameras from the hover to the lift
+            if not execute or burst[0] is not None:
+                return
+            try:
+                burst[0] = RSBurst(env.config['camera'], bdir, clock, log)
+            except Exception as e:
+                print(f'[key] no RealSense burst ({e!r})', flush=True)
+            if wcam is not None:
+                bdir.mkdir(exist_ok=True); wcam.clock = clock; wcam.burst = bdir
+            print('[key] burst recording on (every frame, both cameras)', flush=True)
+
+        def burst_stop():
+            n_rs = burst[0].close() if burst[0] is not None else 0
+            n_wr = wcam.n_burst if wcam is not None else 0
+            if wcam is not None:
+                wcam.burst = None
+            if burst[0] is not None or n_wr:
+                rec['burst'] = dict(dir=str(bdir), realsense=n_rs, wrist=n_wr)
+                print(f'[key] burst: {n_rs} RealSense + {n_wr} wrist frames in {bdir}', flush=True)
+            burst[0] = None
         if execute:
             try:
                 wcam = WristCam(out/'wrist.mp4')
@@ -587,8 +708,11 @@ def main():
             threading.Thread(target=lambda: urllib.request.urlopen(f'http://127.0.0.1:8765/snap?tag={out.name}_{tag}', timeout=10).read(),
                              daemon=True).start()
             try:
-                ob = env.get_cam_obs(); px, _, _ = _px(ob)
-                img = cv2.cvtColor(np.asarray(ob['rgb']), cv2.COLOR_RGB2BGR).copy()
+                if burst[0] is not None and burst[0].latest is not None:     # streaming: the latest frame, no pause, no depth
+                    ob = dict(intrinsics=env.intrinsics, T_base_camera=env.T_base_camera); img = burst[0].latest.copy()
+                else:
+                    ob = env.get_cam_obs(); img = cv2.cvtColor(np.asarray(ob['rgb']), cv2.COLOR_RGB2BGR).copy()
+                px, _, _ = _px(ob)
                 th = np.linspace(0, 2*np.pi, 60)
                 cv2.polylines(img, [np.array([px(tb.center + tb.rim_radius*(np.cos(t)*tb.R[:, 0] + np.sin(t)*tb.R[:, 1])) for t in th])], True, (255, 255, 255), 1)
                 q_ = sim.arm_q(); tip_, R_ = ik.fk(q_)
@@ -596,7 +720,7 @@ def main():
                 cv2.putText(img, f'{tag}  tip ({tip_[0]*1e3:.0f}, {tip_[1]*1e3:.0f}, {(tip_[2] - table_z)*1e3:.0f} mm up)', (8, 20),
                             cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 255, 255), 1)
                 cv2.imwrite(str(kdir/f'{tag}.jpg'), img)
-                np.savez_compressed(kdir/f'{tag}.npz', depth=ob['depth'], q=q_)
+                np.savez_compressed(kdir/f'{tag}.npz', q=q_, **({'depth': ob['depth']} if 'depth' in ob else {}))
                 rec.setdefault('keyframes', []).append(dict(tag=tag, t=round(t_k - (sim.t0 or t_k), 2), tip=np.round(tip_, 4).tolist()))
             except Exception as e:
                 print(f'[key] {tag} failed: {e!r}', flush=True)
@@ -635,6 +759,8 @@ def main():
                 k_ = '5a_stopped'
             if k_ and execute:
                 keyframe(k_)
+            if k_ == '1_hover':
+                burst_start()
         T = RealTracer(sim, tb, say=say_key, **pol)
         T.wcam, T.kdir = wcam, kdir
         try:
@@ -648,6 +774,9 @@ def main():
             if execute:
                 q_now = real.hold_in_place(env, jaw)[:5]
                 cap.restore()
+            burst_stop()
+            if T.aim_log is not None:
+                rec['aim'] = T.aim_log
         rec['result'] = {k: v for k, v in res.items() if not k.startswith('fate') and k not in ('captured', 'peak_on_dish',
                          'at_wall_on_dish', 'after_pump_on_dish', 'after_tuck_on_dish', 'after_hold_on_dish', 'n')}
         print('[trace] result ' + json.dumps({k: (round(v, 1) if isinstance(v, float) else v) for k, v in rec['result'].items()

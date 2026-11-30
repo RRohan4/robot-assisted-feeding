@@ -5,7 +5,7 @@
 # 2. perception server (both cameras) -> locate the wheel + bowl
 # 3. ReKep wheel_side plan: hover -> from above onto the wheel (jaws on the wheel faces) -> grip
 # 4. closed-loop rise in place to HIGH_DEG (beans pool, no shake), back to SCOOP_DEG
-# 5. bowl state from the bowl arm's joints -> near-edge parameterized scoop x N -> lower, release
+# 5. bowl state from the two cameras (/tmp/bowl_cam.json) -> near-edge parameterized scoop x N -> lower, release
 # NOT ReKep: the route to the hover (one joint-space move), the servo sag compensation in stilt, the release/raise
 # (IK straight line), spoon-arm transit (scripted), and the scoop itself (parameterized, by design).
 # MODEL_UP (mm): the arm model reads this much higher than the cameras at the wheel (measured on camera, Nov 28).
@@ -51,7 +51,7 @@ say "3. ReKep side plan + grip"
 run settle --yes --no-snap      # range nudge BEFORE planning: a folded elbow rests past its max (recovery move, not ReKep)
 $PY scripts/scratch_wheel/side_plan.py --model-up-mm $MODEL_UP --sign 1 --grasp-roll -87.5 --theta $HIGH $PLANOPT --out $PLAN 2>&1 | grep -E "^\[side\] (grasp sign|OK|NOT|grasp q)|^\[route\]" | cut -c1-260
 $PY -c "import json,sys; sys.exit(0 if json.load(open('$PLAN'))['ok'] else 1)" || { say "=== side plan not OK"; exit 7; }
-run grip --yes --rekep-plan $PLAN --speed .3 --hold-protect 35 --hold-delta 30 --no-snap
+run grip --yes --rekep-plan $PLAN --speed .3 ${GRIPOPT:---hold-protect 35 --hold-delta 30} --no-snap
 $PY -c "import json,sys; s=json.load(open('/tmp/grip_arm_state.json')); sys.exit(0 if s.get('jaw_pct',0) > 5 else 1)" || { say "=== nothing gripped"; bail; exit 4; }
 tmux kill-session -t hwatch 2>/dev/null
 tmux new -d -s hwatch "cd ~/feeding && $PY scripts/scratch_wheel/hold_watch.py --max 60 --every 3 > /tmp/hold_watch.log 2>&1"
@@ -63,7 +63,7 @@ run stilt $LOW --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --
 snap side_full_low
 
 if [ -n "$NOSCOOP" ]; then say "5. skipped (NOSCOOP: bowl arm only)"; else
-say "5. bowl state (bowl-arm joints) + near-edge parameterized scoop x$N: ONE program (observe, pile aim, candidates, scoop)"
+say "5. bowl state (two cameras) + near-edge parameterized scoop x$N: ONE program (observe, pile aim, candidates, scoop)"
 if [ "$SCOOP" != trace ]; then   # legacy scoop_real path only: bowl state from the bowl-arm JOINTS (banned for the trace; Rohan Nov 29)
 ARGS=$($PY scripts/scratch_wheel/tilt_state_side.py --plan $PLAN 2>/tmp/tilt_state.err) || { cat /tmp/tilt_state.err; bail; exit 8; }
 cat /tmp/tilt_state.err

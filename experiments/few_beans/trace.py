@@ -34,7 +34,7 @@ DEF = dict(alpha=35., press=.003, speed=.03, cap=.3, wrist=True, dt=.02, hover=.
            back=.006, lat_gain=.15, heading='radial', pitch_deg=2., flush_deg=2., roll_cap=1., enter_back=.05, lat_max=.03,
            block=.004, turn=1.2, rise_max=.05, past=.04,
            nreg=.3, up_rate=.05,            # normal regulation gain; fastest the command may back OFF the surface (m/s)
-           phi_mode='meas', phi_rate=.5,    # travel direction from measured motion, or 'est': bowl shape + slow offset (rad/s)
+           phi_mode='meas', phi_rate=.5, rise_flat=.02, flat_end=0.,    # travel direction from measured motion, or 'est': bowl shape + slow offset (rad/s); 'fixed' (with turn=0): the landing slope, never turned (Rohan Nov 29: keep it flat, go straight across); 'plane': travel/press/pitch in the estimated bowl-bottom plane, pitch flattens from alpha to flat_end deg over rise_flat m above it
            speed2=None, speed2_at=-.02,     # speed once the lip is within speed2_at (m, along the heading) of the estimated pool
            dither_amp=0., dither_hz=4., dither_s=1.,   # forward-back shake when first blocked
            lift1=.012, lift2=.03,
@@ -51,7 +51,7 @@ DEF = dict(alpha=35., press=.003, speed=.03, cap=.3, wrist=True, dt=.02, hover=.
            move_base=False,                 # contact = lag over the lag measured in the first ticks of the DESCENT (not at rest)
            back_slide=False, back_v=.01, back_max=.09, back_off=.01, back_clear=.02,
            stall_s=None, stall_mm=3., wrist_aim=False, aim_max=.04, slide_back=True, tuck_rise=0., rim_stop=.008, exit_back=0., flatten=0., land_rim=0., land_centre=False, wrist_up=0.,
-           ride=False, ride_v=.015, ride_nd=-35., ride_s=8., ride_top=.01, ride_out=.10,   # exit up the wall (Rohan Nov 29), see run()
+           ride=False, ride_v=.015, ride_nd=-35., ride_s=8., ride_top=.01, ride_out=.10, ride_react='pitch',   # exit up the wall (Rohan Nov 29), see run()
              # trace: no progress for stall_s s -> the wall; tuck: rise (m/s) instead of pressing   # land near the bowl centre (back_off m past it), slide BACK
                                             # to the near wall until it stalls, trace forward from there (Rohan, Nov 29)
            entry_clear=None, corridor=.025) # land on bare bowl: lip this far (m) short of the nearest bean (_beans_xy) in the
@@ -498,6 +498,12 @@ class Tracer:
         res['wall'] = False; peak = 0; corner = []
         n_tick = 0; dphi = 0.; t_dith = -1.; phi_cap = np.radians(o['alpha'] - o['level'] + 25.)
         nd_cmd = (o['land_alpha'] or o['alpha']) - np.degrees(phi); dS = 0.; lost = 0   # from the landing pitch, turned at pitch_rate
+        plane = o['phi_mode'] == 'plane'
+        if plane:                                                    # Rohan Nov 29: guess the bottom plane (the bowl model's axis), go ACROSS it,
+            n_up = self.n_s if self.n_s[2] > 0 else -self.n_s        # lip level on it side to side (the IK's flush term, same normal),
+            t_pl = u3 - (u3 @ n_up)*n_up; t_pl /= np.linalg.norm(t_pl)   # pitch measured from the plane, flattening as the lip rises off it
+            nd_cmd = float(o['land_alpha'] or o['alpha']); tm_pl = tm.copy()
+            res['plane_tilt_deg'] = round(float(np.degrees(np.arccos(n_up[2]))), 1)
         ladle = o['nose_hold'] is not None and (not near or o['through'])
         if ladle:
             phi_cap = np.radians(o['wall_stop'] + 12.)
@@ -512,6 +518,8 @@ class Tracer:
         while s_go < .22 and n_tick < int(9./dt):
             n_tick += 1
             t_h = np.cos(phi)*u3 + np.sin(phi)*zhat; n_h = -np.sin(phi)*u3 + np.cos(phi)*zhat
+            if plane:
+                t_h, n_h = t_pl, n_up
             L = tc - tm
             ahead, pressed = float(L @ t_h), float(-(L @ n_h)) - e_free*np.cos(phi)
             v = v2 if (tm[:2] - T) @ u > o['speed2_at'] else o['speed']
@@ -559,10 +567,14 @@ class Tracer:
             if o['flatten'] > 0 and o['land_alpha']:                 # dig in steep (land_alpha), flatten to alpha over the first `flatten` m of drag (Rohan Nov 29)
                 a_now = o['alpha'] + (o['land_alpha'] - o['alpha'])*max(0., 1. - s_go/o['flatten'])
             nd_des = a_now - np.degrees(phi)                         # world nose-down of the dish: alpha below the travel direction
-            if ladle:
+            if ladle and not plane:
                 nd_des = max(nd_des, o['nose_hold'])                 # ...but no flatter than nose_hold: the lip keeps climbing instead
+            if plane:                                                # nose-down from the PLANE: alpha on the floor -> flat_end at rise_flat up
+                f_ = float(np.clip((tm - tm_pl) @ n_up/o['rise_flat'], 0., 1.))
+                nd_des = a_now*(1. - f_) + o['flat_end']*f_
             nd_cmd += float(np.clip(nd_des - nd_cmd, -o['pitch_rate']*dt, o['pitch_rate']*dt))
-            a_k = np.cos(np.radians(nd_cmd))*u3 - np.sin(np.radians(nd_cmd))*zhat
+            a_k = (np.cos(np.radians(nd_cmd))*t_pl - np.sin(np.radians(nd_cmd))*n_up) if plane else \
+                np.cos(np.radians(nd_cmd))*u3 - np.sin(np.radians(nd_cmd))*zhat
             q_cmd, _ = self.solve(p_c, a_k, q_cmd)
             q, tm, tc = self.tick(q_cmd)
             tc = tc - (p_c - p)                                      # lag is judged against the un-shaken command
@@ -632,6 +644,7 @@ class Tracer:
                 f_ = self.floor(B_[:, :2])
                 return float(np.max(np.where(np.isfinite(f_), f_ + self.dz - B_[:, 2], -1.)))
             p = p.copy(); out_, k_out, t_try = False, 0, 0
+            nd_lo, n_st, n_caught, press_r = (nd_cmd if o['ride_nd'] is None else o['ride_nd']), 0, 0, o['press']             # lip-up limit (raised when the arm gets caught)
             res['ride_log'] = rl_ = []
             for k in range(int(o['ride_s']/dt)):
                 d_ = tm[:2] - est.center[:2]
@@ -648,11 +661,27 @@ class Tracer:
                         break
                 else:
                     pushed = float((tc - tm) @ u3)                   # the command leads the lip into the wall by this much
-                    p += float(np.clip(o['nreg']*(o['press'] - pushed), -1e-3, 1e-3))*u3
+                    p += float(np.clip(o['nreg']*(press_r - pushed), -1e-3, 1e-3))*u3
                 if p[2] - tm[2] < .015:                              # never lead the lip upward by more than 15 mm
                     p[2] += (o['ride_v'] if not out_ else 2*o['ride_v'])*dt
-                if nd_cmd > o['ride_nd'] and k >= t_try:             # try turning further lip-up; keep it only if the handle clears
-                    nd_ = max(o['ride_nd'], nd_cmd - .5*o['pitch_rate']*dt)
+                # caught: the lip stops rising while the command leads it by 12 mm for 0.3 s. Sim: the fixed jaw on the NEAR
+                # rim (the lip-up turn swings the handle down; the bowl estimate's rim was 11 mm low there). Turn back 10 deg
+                # nose-down (lifts the jaw) and flatten no further.
+                n_st = n_st + 1 if p[2] - tm[2] >= .012 else 0
+                if n_st >= int(.3/dt) and n_caught < 4:
+                    n_caught += 1; n_st = 0; res['ride_caught'] = n_caught
+                    if o['ride_react'] == 'pitch':
+                        nd_lo = min(nd_cmd + 10., 40.)
+                    else:                                            # 'retreat': stop pressing, 4 mm off the wall, flatten no further; then +5 deg
+                        press_r = 0.; p[:2] -= .004*u; p[2] = tm[2] + .005
+                        nd_lo = nd_cmd if n_caught == 1 else min(nd_cmd + 5., 40.)
+                    self.say(f'arm caught: dish back to {nd_lo:.0f} deg nose-down')
+                if nd_cmd < nd_lo:
+                    nd_cmd = min(nd_lo, nd_cmd + .5*o['pitch_rate']*dt)
+                    a_k = np.cos(np.radians(nd_cmd))*u3 - np.sin(np.radians(nd_cmd))*zhat
+                    q_cmd, _ = self.solve(p, a_k, q_cmd)
+                elif nd_cmd > nd_lo and k >= t_try:                  # try turning further lip-up; keep it only if the handle clears
+                    nd_ = max(nd_lo, nd_cmd - .5*o['pitch_rate']*dt)
                     a_ = np.cos(np.radians(nd_))*u3 - np.sin(np.radians(nd_))*zhat
                     q_, _ = self.solve(p, a_, q_cmd)
                     if clear(q_) <= 0.:
@@ -664,6 +693,7 @@ class Tracer:
                 q, tm, tc = self.tick(q_cmd)
                 if k % 10 == 0:                                      # every 0.2 s: lip vs rim, upward lead, wall push, pitch, handle clearance
                     rl_.append([round(k*dt, 1), round((tm[2] - rim_z)*1e3), round((p[2] - tm[2])*1e3, 1), round(float((tc - tm) @ u3)*1e3, 1), round(float(nd_cmd)), round(clear(q_cmd)*1e3, 1), round(float(tc[2] - tm[2])*1e3, 1), round(float(np.linalg.norm(self.blade(q_cmd) - p))*1e3, 1)])
+            res['ride_forces'] = {k_: round(v_, 2) for k_, v_ in s.forces().items()}
             res['ride_nd_end'] = round(float(nd_cmd), 1); res['ride_top_mm'] = round(float((tm[2] - rim_z)*1e3), 1)
             res['ride_out'] = bool(out_)
             self.say(f'ride done: dish {nd_cmd:.0f} deg nose-down, lip {res["ride_top_mm"]:.0f} mm over the rim')

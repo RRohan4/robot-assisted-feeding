@@ -1,6 +1,7 @@
 """Bowl arm wrist roll left past its encoder zero by hand (raw wrapped to ~4000): roll torque OFF, live readout while
 it is twisted back by hand, locks as soon as it is back inside the range for 1 s.   python roll_fix.py [timeout_s=90]"""
 import json, sys, time
+sys.exit("roll_fix.py is obsolete since the Nov 29 re-seam (roll_reseam.py): the roll is a bounded joint, raw 285..3810; its 80..1500 numbers are wrong now")
 from pathlib import Path
 import numpy as np
 sys.path[:0] = [str(Path.home()/'feeding/src')]

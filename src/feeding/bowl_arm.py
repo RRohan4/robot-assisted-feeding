@@ -93,8 +93,6 @@ class JointMap:
         d = self.q_to_lerobot(q)
         raw = np.r_[self.mid[:5] + d[:5]*4095/360, self.lo[5] + d[5]/100*(self.hi[5] - self.lo[5])]
         lo, hi = self.lo - .5, self.hi + .5
-        if self.hi[4] - self.lo[4] >= 4000:          # a full-turn wrist roll: its seam is handled at the goal write (BowlArmIO._roll_goal)
-            lo[4], hi[4] = -np.inf, np.inf
         if not np.isfinite(raw).all() or np.any(raw < lo) or np.any(raw > hi):
             bad = [JOINT_NAMES[i] for i in np.where((raw < lo) | (raw > hi))[0]]
             raise ValueError(f'Bowl arm command outside the calibrated motor range: {bad}')
@@ -317,25 +315,31 @@ def robot_jobs_running():
 class BowlArmIO:
     """Feetech driver for the bowl arm. write=False (default): reads only, every write raises.
 
-    WRIST ROLL WRAP (Nov 29: the bowl turned the loose roll past its encoder's 0/4095 seam, the reading jumped a full
-    turn, and the next goals sent the wrist 360 deg round). The side grip holds the roll ~5 deg from that seam. So:
-    - every roll read (Present / Goal position) is UNWRAPPED: one continuous count, nearest to the last roll reading
-      (kept in ROLL_FILE across processes), so a reading never jumps by a turn;
-    - every roll goal write is checked against the unwrapped present roll: more than ROLL_MAX_STEP_DEG (90) away -> refused
-      (RuntimeError; callers stop and hold); a goal across the seam -> clamped to this side of it (the servo's goal
-      register is absolute, a goal over the seam would go the long way round)."""
+    WRIST ROLL (Nov 29 fix). The roll servo reads one turn, 0..4095. Until Nov 29 its 0/4095 seam sat at model roll
+    ~-88 deg, exactly where the side grip holds it, and the unwrap/clamp code around it went wrong several times (the
+    wrist spun a full turn and wound its cable round). The seam is now moved in the servo itself (EEPROM homing offset,
+    scripts/scratch_wheel/roll_reseam.py) to model roll ~-160 deg, a pose no plan uses, and the roll is an ordinary
+    bounded joint: range [lo, hi] in the motor calibration, also written into the servo's own angle limits, so neither
+    this code nor the servo can drive it across the seam. No unwrapping, no state files.
 
-    ROLL_FILE = '/tmp/bowl_roll_unwrap.json'
-    ROLL_MAX_STEP_DEG = 90.          # a wrap jump is ~360 deg; the loose roll legitimately lags its command by 20+ deg during the tilt
-    ROLL_PAST_SEAM = 3700           # no unwrap history: a raw reading above this is just past the seam (the grip is at raw ~0-100)
+    SAFETY, every process, enforced here (not in the callers):
+    - open(): every motor must answer (a missing motor = a loose cable: refuse to run);
+    - a joint's Goal outside its calibrated range -> refused (RuntimeError);
+    - a single Goal write more than MAX_STEP_DEG from where the joint is now -> refused (streams send small steps;
+      a big jump is a bug or a stale value);
+    - torque ON -> refused unless the joint is inside its range and its Goal register is within GOAL_TOL counts of
+      where it is now (after a power cycle the Goal register reads 0: enabling torque would slam the joint there)."""
+
+    MAX_STEP_DEG = 60.              # the loose roll lags its stream by up to ~35 deg during the tilt
+    GOAL_TOL = 40                   # counts (~3.5 deg)
+    SLACK = 30                      # counts a joint may rest / be held past its calibrated range end (~2.6 deg)
 
     def __init__(self, jm, port=PORT, write=False, rate_hz=30.):
         self.jm, self.port, self.write, self.dt = jm, port, write, 1/rate_hz
         self.ph = self.pk = None
         self.last = None            # last commanded raw goals (6)
         self.roll_id = int(jm.ids[4])
-        self._roll_ref = None       # last unwrapped present roll (counts)
-        self._roll_saved = None     # what ROLL_FILE holds
+        self._j = {int(i): j for j, i in enumerate(jm.ids)}
 
     LOCK = '/tmp/bowl_arm_port.lock'   # one user of the bus at a time (scratch_wheel/hold_watch.py polls between commands)
 
@@ -348,6 +352,19 @@ class BowlArmIO:
         self.ph, self.pk = scs.PortHandler(self.port), scs.PacketHandler(0)
         if not self.ph.openPort() or not self.ph.setBaudRate(1000000):
             raise RuntimeError(f'cannot open {self.port}')
+        missing = []
+        for i in self.jm.ids:
+            try:
+                self._read(PRESENT, i)
+            except RuntimeError:
+                missing.append(int(i))
+        if missing:
+            self.close()
+            raise RuntimeError(f'bowl arm motor(s) {missing} do not answer: check the cables (scripts/scratch_wheel/arm_check.py)')
+        p = self._read(PRESENT, self.roll_id)
+        if not self.jm.lo[4] <= p <= self.jm.hi[4]:
+            print(f'[roll] WARNING wrist roll at raw {p}, outside its range [{self.jm.lo[4]:.0f}, {self.jm.hi[4]:.0f}]: '
+                  'it was turned by hand past its limit; turn it back by hand (torque on and goals are refused)', flush=True)
         if self.write:
             # shoulder_pan hunts +-4 counts around its goal through gearbox backlash (load flipping sign; the new arm
             # visibly shook side to side, Nov 23); a 3-count deadband (CW/CCW dead zone, addr 26/27) stops it
@@ -356,8 +373,6 @@ class BowlArmIO:
         return self
 
     def close(self):                # never disables torque: a held bowl / raised arm stays put
-        if self.ph is not None and self._roll_ref is not None:
-            self._save_roll()
         if self.ph is not None:
             self.ph.closePort()
             self.ph = None
@@ -372,48 +387,6 @@ class BowlArmIO:
         self.close()
 
     def _read(self, addr, i, nbytes=2):
-        v = self._read_phys(addr, i, nbytes)
-        if int(i) == self.roll_id and addr in (PRESENT, GOAL) and nbytes == 2:
-            return self._roll_unwrap(v, update=addr == PRESENT)
-        return v
-
-    def _roll_unwrap(self, p, update=True):
-        """Physical roll count (0..4095) -> continuous count nearest to the last roll reading."""
-        ref = self._roll_ref
-        if ref is None:
-            try:
-                ref = float(json.loads(Path(self.ROLL_FILE).read_text())['roll'])
-            except Exception:
-                ref = p - 4096 if p > self.ROLL_PAST_SEAM else p
-        L = int(p + 4096*round((ref - p)/4096))
-        if update:
-            self._roll_ref = L
-            if self._roll_saved is None or abs(L - self._roll_saved) > 100:   # the next process unwraps against this
-                self._save_roll()
-        return L
-
-    def _save_roll(self):
-        if self._roll_ref is None:
-            return
-        try:
-            Path(self.ROLL_FILE).write_text(json.dumps(dict(roll=int(self._roll_ref), t=time.time())))
-            self._roll_saved = int(self._roll_ref)
-        except Exception:
-            pass
-
-    def _roll_goal(self, G):
-        """Unwrapped roll goal -> the physical count to write (refused / clamped as in the class doc)."""
-        P = self._read(PRESENT, self.roll_id)
-        step = abs(G - P)*360/4095
-        if step > self.ROLL_MAX_STEP_DEG:
-            raise RuntimeError(f'wrist roll goal {step:.0f} deg from the measured roll (unwrapped {P} -> {G}): refused')
-        k = P // 4096
-        Gc = int(np.clip(G, k*4096, k*4096 + 4095))
-        if Gc != G:
-            print(f'[roll] goal {G} is over the encoder seam from the roll at {P}: held at {Gc} (this side)', flush=True)
-        return Gc - k*4096
-
-    def _read_phys(self, addr, i, nbytes=2):
         for _ in range(3):
             f = self.pk.read2ByteTxRx if nbytes == 2 else self.pk.read1ByteTxRx
             v, res, _ = f(self.ph, int(i), addr)
@@ -421,14 +394,36 @@ class BowlArmIO:
                 return v
         raise RuntimeError(f'bowl arm motor {i}: read of register {addr} failed')
 
+    def _check(self, addr, i, v):
+        """The safety rules of the class doc, for one write. Raises RuntimeError."""
+        j = self._j.get(int(i))
+        if j is None:
+            return
+        lo, hi = self.jm.lo[j], self.jm.hi[j]
+        name = JOINT_NAMES[j] if j < 5 else 'gripper'
+        if addr == GOAL:
+            if not lo - self.SLACK <= v <= hi + self.SLACK:
+                raise RuntimeError(f'{name} goal {v} outside its range [{lo:.0f}, {hi:.0f}]: refused')
+            if j < 5:
+                p = self._read(PRESENT, i)
+                if abs(v - p)*360/4096 > self.MAX_STEP_DEG:
+                    raise RuntimeError(f'{name} goal {v} is {abs(v - p)*360/4096:.0f} deg from where it is ({p}): refused')
+        elif addr == TORQUE_ENABLE and v:
+            p, g = self._read(PRESENT, i), self._read(GOAL, i)
+            if j < 5 and not lo - self.SLACK <= p <= hi + self.SLACK:
+                raise RuntimeError(f'{name} at raw {p}, outside its range [{lo:.0f}, {hi:.0f}]: torque on refused')
+            if abs(g - p) > self.GOAL_TOL and j < 5:
+                raise RuntimeError(f'{name} goal register {g} is {abs(g - p)} counts from where it is ({p}): '
+                                   'torque on refused (write the goal first)')
+
     def _write(self, addr, i, v, nbytes=2):
         if not self.write:
             raise RuntimeError('dry run: motor writes are disabled')
-        if addr == GOAL and int(i) == self.roll_id and nbytes == 2:
-            v = self._roll_goal(int(round(v)))
+        v = int(round(v))
+        self._check(addr, i, v)
         f = self.pk.write2ByteTxRx if nbytes == 2 else self.pk.write1ByteTxRx
         for _ in range(3):
-            res, err = f(self.ph, int(i), addr, int(v))
+            res, err = f(self.ph, int(i), addr, v)
             if res == self.scs.COMM_SUCCESS:
                 return
         raise RuntimeError(f'bowl arm motor {i}: write of register {addr} failed')
@@ -451,7 +446,7 @@ class BowlArmIO:
 
     def hold_here(self):
         """Goal = present, then torque on, every motor (a Goal_Position write turns torque on: goal first)."""
-        raw = self.raw()
+        raw = np.clip(self.raw(), self.jm.lo - self.SLACK, self.jm.hi + self.SLACK)
         for i, p in zip(self.jm.ids, raw):
             self._write(GOAL, i, p)
             self._write(TORQUE_ENABLE, i, 1, 1)
@@ -471,7 +466,7 @@ class BowlArmIO:
     def stop(self):
         """Arm joints to where they are now (jaw command unchanged, so a clamp keeps squeezing)."""
         if self.write:
-            raw = self.raw()
+            raw = np.clip(self.raw(), self.jm.lo - self.SLACK, self.jm.hi + self.SLACK)
             for j in range(5):
                 self._write(GOAL, self.jm.ids[j], raw[j])
 

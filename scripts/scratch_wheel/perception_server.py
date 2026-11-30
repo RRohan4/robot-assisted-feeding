@@ -223,11 +223,13 @@ def find_wheel(prior=None):
             hgt[s_] = float(np.median(rs.point(uv, z_) @ n + d)) if len(z_) > 8 else float('nan')
         if np.isfinite(hgt[1]) and np.isfinite(hgt[-1]) and abs(hgt[1] - hgt[-1]) > .012:
             s_dep = 1 if hgt[1] > hgt[-1] else -1
-            if not good or s_dep != s:
-                log(f'  bowl side from depth: {s_dep:+d} (heights {hgt[1]*1e3:.0f} / {hgt[-1]*1e3:.0f} mm); masks said {s:+d} ({"found" if good else "guess"})')
+            if good and s_dep != s:          # a found bowl mask wins: depth saw something else standing up (Nov 29 20:24: the
+                log(f'  bowl side from depth: {s_dep:+d} (heights {hgt[1]*1e3:.0f} / {hgt[-1]*1e3:.0f} mm) disagrees with the bowl mask {s:+d}: keeping the mask')
+            elif not good:                   # bowl arm stopped in the air / tape measure behind the wheel flipped the side)
+                log(f'  bowl side from depth: {s_dep:+d} (heights {hgt[1]*1e3:.0f} / {hgt[-1]*1e3:.0f} mm); no bowl mask')
                 s = s_dep
                 bowl = c + s*.105*axle_h; bowl = bowl - (bowl @ n + d)*n + .06*n; bgap = 0.
-            side_by, good = 'depth', [True]
+                side_by, good = 'depth', [True]
     except Exception as e:                                # never lose the wheel over this check
         log(f'  depth side check failed: {type(e).__name__}: {e}')
     if not good:
