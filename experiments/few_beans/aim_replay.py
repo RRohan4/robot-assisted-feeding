@@ -3,7 +3,7 @@ shifts, image Jacobian and strip target as on the robot, and each frame is drawn
 keyframes/aim_<tag>.jpg, plus a contact sheet aim_sheet.jpg. Needs the perception server (SAM) on 127.0.0.1:8765.
 The robot-side limits (aim_max, landing room) are not known offline: 'wants' is what the camera asked for.
 
-    python experiments/few_beans/aim_replay.py outputs/few_beans/real/<date>/<time>"""
+    python experiments/few_beans/aim_replay.py outputs/few_beans/real/<date>/<time> [--old] [--line CAP_DEG]"""
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -38,20 +38,25 @@ for i, sg in enumerate((1., -1.)):
 J = np.column_stack(J) if len(J) == 2 else None
 print('image Jacobian px/m (columns: across, along):', None if J is None else np.round(J).tolist())
 
+cap = float(sys.argv[sys.argv.index('--line') + 1]) if '--line' in sys.argv else 0.
+gi = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS)
+if cap and J is not None and Ls.get('probe1') is not None:
+    beta, raw, ratio, gi = RT.RealTracer.line_dir(Ls['probe1'], J, cap)
+    print(f'bean line {raw:+.1f} deg off the spoon axis (+ = toward +across), elongation {ratio:.2f} -> drag {beta:+.1f} deg')
 cur, t_s = '0' if J is None else 'probe1', None
 for it in range(4):
     L = Ls.get(cur)
     if L is None:
         break
-    c, t_s = RT.RealTracer.chord(L, WB.SPOON_AXIS, t_s)
-    land = RT.RealTracer.land_px(L, c) if '--old' not in sys.argv else c; e = L['d'] - land
+    c, t_s = RT.RealTracer.chord(L, gi, t_s)
+    land = RT.RealTracer.land_px(L, c, gi) if '--old' not in sys.argv else c; e = L['d'] - land
     note = '' if J is None else 'wants {:+.0f} across {:+.0f} along mm'.format(*np.linalg.solve(J, e)*1e3)
-    RT.RealTracer.draw(me, L, cur, c, note, land=None if '--old' in sys.argv else land)
+    RT.RealTracer.draw(me, L, cur, c, note, land=None if '--old' in sys.argv else land, g=gi)
     print(f'{cur}: strip end {np.round(c).tolist()} land {np.round(land).tolist()} dish {np.round(L["d"]).tolist()} err {np.linalg.norm(e):.0f} px; {note}')
     nxt = f'step{it}'
     if nxt not in Ls or Ls[nxt] is None:
         break
-    sh = RT.RealTracer.shift(L, Ls[nxt]); g_ = WB.SPOON_AXIS; h_ = np.array([-g_[1], g_[0]])
+    sh = RT.RealTracer.shift(L, Ls[nxt]); g_ = gi; h_ = np.array([-g_[1], g_[0]])
     t_s = None if sh is None else t_s + float((sh + L['d'] - Ls[nxt]['d']) @ h_)
     cur = nxt
 L = Ls.get(cur)

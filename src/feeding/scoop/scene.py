@@ -224,7 +224,14 @@ def _s(v, digits=6):
     return ' '.join(f'{float(x):.{digits}g}' for x in np.ravel(v))
 
 
-def claw_points(m, d, spoon_body, bodies=('gripper', 'moving_jaw_so101_v1', 'wrist', 'camera_mount'), reach=.14):
+def _box_surface(c, half, step):
+    """Points on a box's surface, at most `step` apart (corners only miss a thin rim pressing on a face)."""
+    ax = [np.linspace(-h, h, max(2, int(np.ceil(2*h/step)) + 1)) for h in half]
+    G = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
+    return c + G[np.any(np.isclose(np.abs(G), half), axis=1)]
+
+
+def claw_points(m, d, spoon_body, bodies=('gripper', 'moving_jaw_so101_v1', 'wrist', 'camera_mount'), reach=.14, step=None):
     """Corner points of the claw/wrist collision geoms, in the spoon frame (for bowl-clearance planning).
     camera_mount = the wrist camera housing: it hangs beside the claw and can clip the side rim during a deep drag."""
     p0, R0 = d.xpos[spoon_body], d.xmat[spoon_body].reshape(3, 3)
@@ -238,9 +245,10 @@ def claw_points(m, d, spoon_body, bodies=('gripper', 'moving_jaw_so101_v1', 'wri
         Rg, pg, size = d.geom_xmat[g].reshape(3, 3), d.geom_xpos[g], m.geom_size[g]
         t = m.geom_type[g]
         if t == mujoco.mjtGeom.mjGEOM_BOX:
-            local = signs*size
+            local = signs*size if step is None else _box_surface(np.zeros(3), size[:3], step)
         elif t == mujoco.mjtGeom.mjGEOM_MESH:
-            local = m.geom_aabb[g, :3] + signs*m.geom_aabb[g, 3:]
+            local = (m.geom_aabb[g, :3] + signs*m.geom_aabb[g, 3:] if step is None
+                     else _box_surface(m.geom_aabb[g, :3], m.geom_aabb[g, 3:], step))
         elif t == mujoco.mjtGeom.mjGEOM_SPHERE:
             local = np.vstack([np.eye(3), -np.eye(3)])*size[0]
         elif t == mujoco.mjtGeom.mjGEOM_CAPSULE:
@@ -270,6 +278,8 @@ class ScoopScene:
         m = self.model
         self.set_arm(np.array(self.cfg['park_joints']))
         self.spoon.extra_points = np.vstack([claw_points(m, self.data, self.spoon_body), self.spoon.mount_points])
+        # the same claw/wrist surfaces sampled <= 6 mm apart: with the bowl model's 5 mm inflation no thin rim slips between
+        self.spoon.claw_dense = np.vstack([claw_points(m, self.data, self.spoon_body, step=.006), self.spoon.mount_points])
         cache = Path(cache_dir or PROJECT_ROOT/'outputs/scoop_sim/bean_cache')
         import hashlib
         key = json.dumps({k: v for k, v in self.cfg.items() if k not in ('scoop', 'depth_camera', 'park_joints')},

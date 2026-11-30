@@ -5,6 +5,6 @@
 #   the spoon onto the dish, back off, drag out along it -> lower, release.
 #   bash scripts/scratch_wheel/run_strip_full.sh [LOW=12]
 cd ~/feeding
-OPTS='{"back_slide":true,"slide_back":false,"reland":0,"press":0.005,"flatten":0.04,"alpha":20,"wrist_up":35,"up_rate":0.004,"stall_s":2.0,"pumps":1,"pump_extra":0.01,"pump_speed":0.03,"phi_mode":"fixed","turn":0,"hold_s":0}'
+OPTS='{"back_slide":true,"slide_back":false,"reland":0,"press":0.005,"flatten":0.04,"alpha":20,"wrist_up":35,"up_rate":0.004,"stall_s":2.0,"pumps":1,"pump_extra":0.01,"pump_speed":0.03,"phi_mode":"fixed","turn":0,"hold_s":0,"line_cap":20}'
 GRIPOPT="${GRIPOPT:---hold-protect 50 --hold-delta 50}" SCOOP=trace ROLLOPT="--loose-roll 35" PLANOPT="--approach-tol 25 --close-tol 25" TRACEOPT="--opts $OPTS" \
   bash scripts/scratch_wheel/run_side_full.sh 1 45 ${1:-12}

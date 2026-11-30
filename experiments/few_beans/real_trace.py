@@ -189,14 +189,14 @@ class RealTracer(TR.Tracer):
     GAP_PX = 10                                                      # the lip lands this far short of the strip's near end
 
     @classmethod
-    def land_px(cls, L, c):
-        """Where the dish centroid should be (px) so the front lip sits GAP_PX short of the strip's near end c, on the
-        strip's line along the spoon axis: land there, drag forward along the axis through the strip."""
-        g = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS)
+    def land_px(cls, L, c, g=None):
+        """Where the dish centroid should be (px) so the leading edge sits GAP_PX short of the strip's near end c, on the
+        strip's line along g (the drag direction in the image; default the spoon axis): land there, drag along g."""
+        g = WB.SPOON_AXIS if g is None else g; g = g/np.linalg.norm(g)
         dv, du = np.nonzero(L['dm']); front = float(np.max((np.c_[du, dv] - L['d']) @ g))
         return np.asarray(c, float) - (front + cls.GAP_PX)*g
 
-    def draw(self, L, tag, c=None, note='', name=None, land=None):
+    def draw(self, L, tag, c=None, note='', name=None, land=None, g=None):
         """keyframes/aim_<tag>.jpg: the wrist frame with what the aim saw and decided. Yellow = bean pile (SAM),
         blue = dish mask + centroid, green = target (near end of the bean-richest strip), red arrow = the pixel error
         the next move removes (target -> dish), note = the move in mm."""
@@ -208,7 +208,9 @@ class RealTracer(TR.Tracer):
                 cv2.drawContours(img, cs, -1, col, 2)
             d_ = tuple(int(x) for x in L['d']); cv2.circle(img, d_, 6, (255, 128, 0), -1)
             if c is not None:
-                g = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS); h = np.array([-g[1], g[0]])
+                g = WB.SPOON_AXIS if g is None else g; g = g/np.linalg.norm(g); h = np.array([-g[1], g[0]])
+                a0 = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS)      # grey: the spoon's own axis, for comparison
+                cv2.line(img, d_, tuple(int(x) for x in L['d'] + 200*a0), (150, 150, 150), 1)
                 dv, du = np.nonzero(L['dm']); P = np.c_[du, dv] - L['d']; half = .5*np.ptp(P @ h)
                 ln = land if land is not None else np.asarray(c, float)
                 for sg in (-1, 1):                                   # the sweep: the dish-wide band it drags along (white)
@@ -230,6 +232,21 @@ class RealTracer(TR.Tracer):
             cv2.imwrite(str(self.kdir/f'aim_{name or tag}.jpg'), img)
         except Exception as e:
             print(f'[key] aim drawing {tag} failed: {e!r}', flush=True)
+
+    @staticmethod
+    def line_dir(L, J, cap_deg, min_ratio=1.8):
+        """The bean line's direction from the pile mask (principal axis), as beta (deg) off the spoon's drag axis toward
+        +across (the Jacobian's first column), capped at cap_deg, and its image direction g (unit px). A round pile
+        (axis ratio < min_ratio) gives beta 0: straight along the spoon. Scene direction w shows in the image as -J w."""
+        a0 = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS)
+        v, u = np.nonzero(L['pile']); P = np.c_[u, v].astype(float); P -= P.mean(0)
+        ev, V = np.linalg.eigh(P.T @ P/len(P)); ratio = float(np.sqrt(ev[1]/max(ev[0], 1e-9)))
+        d = V[:, 1]*(1. if V[:, 1] @ a0 >= 0 else -1.)
+        m = -np.linalg.solve(J, d); beta = float(np.degrees(np.arctan2(m[0], m[1])))
+        raw = beta
+        beta = 0. if ratio < min_ratio else float(np.clip(beta, -cap_deg, cap_deg))
+        g = -J @ np.array([np.sin(np.radians(beta)), np.cos(np.radians(beta))])
+        return beta, raw, ratio, g/np.linalg.norm(g)
 
     @staticmethod
     def shift(A, B, r=30):
@@ -319,13 +336,20 @@ class RealTracer(TR.Tracer):
         if len(J) < 2 or np.linalg.cond(np.column_stack(J)) > 10 or min(map(np.linalg.norm, J)) < 300:
             log['why'] = 'jacobian'; return done(f'probe moves gave no usable image Jacobian ({np.round(J).tolist()} px/m)')
         J = np.column_stack(J); log['J_px_per_m'] = np.round(J).tolist()
+        gi = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS); bnote = ''
+        if o.get('line_cap', 0.) > 0:                                # drag along the bean line (Rohan Nov 29), capped
+            beta, raw, ratio, gi = self.line_dir(L, J, o['line_cap'])
+            zh = np.array([0., 0., 1.]); sg_ = 1. if w1 @ np.cross(zh, u3) >= 0 else -1.   # +across -> trace's wv side
+            log.update(beta_deg=round(sg_*beta, 1), line_raw_deg=round(sg_*raw, 1), line_ratio=round(ratio, 2))
+            bnote = f'; line {raw:+.0f} deg (ratio {ratio:.1f}) -> drag {beta:+.0f} deg'
+            self.say(f'aim: bean line {raw:+.1f} deg off the spoon axis, elongation {ratio:.1f}: drag at {beta:+.1f} deg (cap {o["line_cap"]:.0f})')
         t_s = None                                                   # the strip, kept between frames
         for it in range(4):                                          # 2. near end of the bean-richest strip onto the dish
-            c, t_s = self.chord(L, WB.SPOON_AXIS, t_s)
-            land = self.land_px(L, c); e_px = L['d'] - land               # Rohan Nov 29: straight to just short of the strip (no on-then-back)
+            c, t_s = self.chord(L, gi, t_s)
+            land = self.land_px(L, c, gi); e_px = L['d'] - land               # Rohan Nov 29: straight to just short of the strip (no on-then-back)
             log['steps'].append(dict(frame=L_tag, target_px=np.round(c).tolist(), land_px=np.round(land).tolist(), dish_px=np.round(L['d']).tolist(), err_px=round(float(np.linalg.norm(e_px)), 1)))
             if np.linalg.norm(e_px) < 15:
-                self.draw(L, L_tag, c, 'within 15 px: done', land=land); break
+                self.draw(L, L_tag, c, 'within 15 px: done' + bnote, land=land, g=gi); break
             want = np.linalg.solve(J, e_px)                          # (across, along) m the image Jacobian asks for
             off = p + want @ np.array([w1, w2]) - p0                 # each axis capped on its own
             tgt = p0 + np.clip(off @ w1, -o['aim_max'], o['aim_max'])*w1 + np.clip(off @ w2, -o['aim_max'], o['aim_max'])*w2
@@ -333,7 +357,7 @@ class RealTracer(TR.Tracer):
                 tgt = p + .5*(tgt - p)
             mv = np.array([(tgt - p) @ w1, (tgt - p) @ w2])*1e3
             log['steps'][-1].update(want_mm=np.round(want*1e3, 1).tolist(), move_mm=np.round(mv, 1).tolist(), feasible=bool(ok(tgt)))
-            self.draw(L, L_tag, c, land=land, note=f'wants {want[0]*1e3:+.0f} across {want[1]*1e3:+.0f} along mm; moves {mv[0]:+.0f} / {mv[1]:+.0f}' + ('' if ok(tgt) else ' BLOCKED'))
+            self.draw(L, L_tag, c, land=land, g=gi, note=f'wants {want[0]*1e3:+.0f} across {want[1]*1e3:+.0f} along mm; moves {mv[0]:+.0f} / {mv[1]:+.0f}' + ('' if ok(tgt) else ' BLOCKED') + bnote)
             if not ok(tgt):
                 break
             go(tgt, max(.8, np.linalg.norm(tgt - p)/.02))
@@ -341,9 +365,11 @@ class RealTracer(TR.Tracer):
             if L1 is None:
                 break
             sh = self.shift(L, L1)                                   # carry the strip into the new frame (relative to the dish)
-            g_ = WB.SPOON_AXIS; h_ = np.array([-g_[1], g_[0]])
+            g_ = gi; h_ = np.array([-g_[1], g_[0]])
             t_s = None if sh is None else t_s + float((sh + L['d'] - L1['d']) @ h_)
             L = L1; L_tag = f'step{it}'
+        b_ = np.radians(float(log.get('beta_deg', 0.)))*(1. if w1 @ np.cross([0., 0., 1.], u3) >= 0 else -1.)
+        wd = np.cos(b_)*w2 + np.sin(b_)*w1                           # the drag direction (along the bean line)
         log['back_mm'] = 0                                           # 3. back off until the dish is clear of the pile
         for k in range(7):
             touch = int((cv2.dilate(L['pile'].astype(np.uint8), np.ones((15, 15), np.uint8)) > 0)[L['dm']].sum())
@@ -351,9 +377,9 @@ class RealTracer(TR.Tracer):
             self.draw(L, L_tag, note=f'back-off check: pile touches dish {touch} px' + (' -> 1 cm back' if touch else ' -> clear'), name=f'{L_tag}_backcheck')
             if not touch:
                 break
-            if not ok(p - .01*w2):
+            if not ok(p - .01*wd):
                 return done(f'dish still over the pile ({touch} px) but no room to back off')
-            go(p - .01*w2); log['back_mm'] += 10
+            go(p - .01*wd); log['back_mm'] += 10
             L1 = self.look(f'back{k}')
             if L1 is None:
                 break

@@ -51,9 +51,12 @@ DEF = dict(alpha=35., press=.003, speed=.03, cap=.3, wrist=True, dt=.02, hover=.
            move_base=False,                 # contact = lag over the lag measured in the first ticks of the DESCENT (not at rest)
            back_slide=False, back_v=.01, back_max=.09, back_off=.01, back_clear=.02,
            stall_s=None, stall_mm=3., wrist_aim=False, aim_max=.04, slide_back=True, tuck_rise=0., rim_stop=.008, exit_back=0., flatten=0., land_rim=0., land_centre=False, wrist_up=0.,
-           ride=False, ride_v=.015, ride_nd=-35., ride_s=8., ride_top=.01, ride_out=.10, ride_react='pitch',   # exit up the wall (Rohan Nov 29), see run()
+           ride=False, ride_v=.015, ride_nd=-35., ride_s=8., ride_top=.01, ride_out=.10, ride_react='retreat',   # exit up the wall (Rohan Nov 29), see run()
              # trace: no progress for stall_s s -> the wall; tuck: rise (m/s) instead of pressing   # land near the bowl centre (back_off m past it), slide BACK
                                             # to the near wall until it stalls, trace forward from there (Rohan, Nov 29)
+           line_cap=0.,                     # robot, with wrist_aim: drag ALONG the bean line the wrist camera sees, turned off the spoon
+                                            # axis by up to line_cap deg, leading with the matching rim point (set_blade), its edge flush
+                                            # with the surface (Rohan Nov 29); 0 = straight out along the spoon
            entry_clear=None, corridor=.025) # land on bare bowl: lip this far (m) short of the nearest bean (_beans_xy) in the
                                             # corridor of this half-width along the travel line, then drag along the bowl into them                   # pool on the near side: push it all the way across the floor and ladle at the far wall           # tip-in finish: after the wall, turn the dish to `carry` deg nose-down while still pressed, then lift   # at the wall: back off pump_back and drive in again, `pumps` times              # after touching down: slide test, and up to `reland` hops of `hop` m further in if it does not slide      # 'front' lip straight out; 'auto' / a number (deg): travel turned toward the pool's wall, leading with that part of the rim     # deg/s the pitch target may turn; 'est2': how far the bowl model may slide along the heading
 
@@ -108,7 +111,7 @@ class Tracer:
         th = np.radians(np.arange(30, 331, 30))                      # dish rim (all but the lip itself) and its underside
         rim = np.column_stack([sp.xc + sp.a*np.cos(th), sp.b*np.sin(th), np.zeros(len(th))])
         und = np.column_stack([sp.xc + .5*sp.a*np.cos(th), .5*sp.b*np.sin(th), np.full(len(th), -.75*sp.d - .003)])
-        claw = np.vstack([np.asarray(sp.extra_points, float)[::3]])
+        claw = np.asarray(getattr(sp, 'claw_dense', sp.extra_points), float)   # claw/wrist surfaces <= 6 mm apart: corners ([::3] of them) let the jaws ride on the near rim (sim, Nov 29)
         self.pts_free = np.vstack([claw, np.asarray(sp.keel_points, float), rim, und, [[sp.xc, 0, -sp.d - .003]]])
         back = (th > np.radians(119)) & (th < np.radians(241))       # in contact: the lip half of the dish may touch
         self.pts_touch = np.vstack([claw, rim[back]])
@@ -129,6 +132,16 @@ class Tracer:
         self.ts = np.array([-self.fs[1], self.fs[0], 0.])
         trail = np.cos(self._th - theta) < -.45                      # the rim opposite the blade must stay off the bowl
         self.pts_touch = np.vstack([self._claw, self._rim[trail]])
+
+    def lead_with(self, psi, T, wv):
+        """Travel turned psi (rad) off the spoon's axis toward wv: lead with the rim point whose outward normal is the
+        travel direction (on the dish ellipse), so that edge goes into the beans; the flush term keeps it on the surface."""
+        if abs(psi) < 1e-6:
+            self.set_blade(0.); return
+        sp_ = self.sim.sc.spoon
+        q_ref = np.r_[np.arctan2(T[1], T[0]), -.4, .8, .8, -np.pi/2]
+        sy = 1. if self.fk(q_ref)[1][:2, 1] @ wv > 0 else -1.        # which way the spoon's +y points
+        self.set_blade(sy*np.sign(psi)*np.arctan(sp_.b/sp_.a*np.tan(abs(psi))))
 
     def blade(self, q):
         tip, R = self.fk(q)
@@ -289,10 +302,7 @@ class Tracer:
             psi = float(np.radians(o['blade']))*(1. if dC @ wv >= 0 else -1.)
         res['psi_deg'] = float(np.degrees(psi)); side = abs(psi) > np.radians(3.)
         if side:
-            sp_ = s.sc.spoon
-            q_ref = np.r_[np.arctan2(T[1], T[0]), -.4, .8, .8, -np.pi/2]
-            sy = 1. if self.fk(q_ref)[1][:2, 1] @ wv > 0 else -1.    # which way the spoon's +y points
-            self.set_blade(sy*np.sign(psi)*np.arctan(sp_.b/sp_.a*np.tan(abs(psi))))   # the rim point whose normal is the travel direction
+            self.lead_with(psi, T, wv)
             u = np.cos(psi)*u + np.sin(psi)*wv
         rh = np.asarray(est.inner_rh, float)
         r_floor = rh[rh[:, 1] <= rh[:, 1].min() + .004, 0].max()
@@ -400,6 +410,22 @@ class Tracer:
         if o['wrist_aim']:                                           # robot: wrist-camera bean pile onto the dish (pixels), RealTracer.aim
             p, q_cmd, q, tm, tc = self.aim(p, a_t, q_cmd, u3)
             E = p[:2].copy(); res['aim'] = self.aim_log
+            b_ = (self.aim_log or {}).get('beta_deg')
+            if o['line_cap'] > 0 and b_ is not None and abs(b_) >= 3. and not side:   # turn onto the bean line, a bit at a time
+                u_r, n_r = u.copy(), 8
+                for j in range(1, n_r + 1):
+                    ps_ = np.radians(b_)*j/n_r
+                    self.lead_with(ps_, T, wv); u = np.cos(ps_)*u_r + np.sin(ps_)*wv; u3 = np.r_[u, 0.]
+                    a_t = pitched(slope(E), o['land_alpha'] or o['alpha'])
+                    for _ in range(int(.15/dt)):
+                        q_cmd, _ = self.solve(p, a_t, q_cmd)
+                        q, tm, tc = self.tick(q_cmd)
+                tip_, R_ = self.fk(q_cmd)
+                res['psi_deg'] = float(b_); res['line_turn'] = dict(blade_deg=round(float(np.degrees(self.side)), 1),
+                    pos_err_mm=round(float(np.linalg.norm(self.blade(q_cmd) - p)*1e3), 1),
+                    point_err_deg=round(float(np.degrees(np.arccos(np.clip((R_ @ self.fs) @ a_t, -1, 1)))), 1),
+                    edge_tilt_deg=round(float(np.degrees(np.arcsin(np.clip(abs((R_ @ self.ts) @ self.n_s), 0, 1)))), 1))
+                self.say(f'turned onto the bean line: {b_:+.0f} deg off the spoon axis, blade {np.degrees(self.side):+.0f} deg; {res["line_turn"]}')
             near = res['near_pool'] = False                          # the wrist put the pile ahead: no stop at the model pool's `past` (Nov 29: stopped the drag at 18 mm)
         # --- down until the lip is held up by something (lag of the measured lip over the command)
         self.say('descending to contact')
@@ -691,6 +717,7 @@ class Tracer:
                 else:
                     q_cmd, _ = self.solve(p, a_k, q_cmd)
                 q, tm, tc = self.tick(q_cmd)
+                res['ride_arm_bowl_N'] = max(res.get('ride_arm_bowl_N', 0.), round(float(s.forces().get('arm_bowl', 0.)), 1))
                 if k % 10 == 0:                                      # every 0.2 s: lip vs rim, upward lead, wall push, pitch, handle clearance
                     rl_.append([round(k*dt, 1), round((tm[2] - rim_z)*1e3), round((p[2] - tm[2])*1e3, 1), round(float((tc - tm) @ u3)*1e3, 1), round(float(nd_cmd)), round(clear(q_cmd)*1e3, 1), round(float(tc[2] - tm[2])*1e3, 1), round(float(np.linalg.norm(self.blade(q_cmd) - p))*1e3, 1)])
             res['ride_forces'] = {k_: round(v_, 2) for k_, v_ in s.forces().items()}
