@@ -3,7 +3,7 @@ azimuth/elevation; pick the one whose projections best overlap the SAM masks (Io
    python axle_fit.py TAG --rs-px X Y --zed-px X Y     updates /tmp/wheel_arm.json: axle, centre_fit"""
 import sys, json, argparse, cv2, numpy as np, torch
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import two_camera as tc
 from PIL import Image
 from transformers import Sam2Model, Sam2Processor

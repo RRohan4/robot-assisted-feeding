@@ -6,7 +6,7 @@ Writes outputs/spot_search/results.json and prints a table."""
 import argparse, json, subprocess, sys, re
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 
 ap = argparse.ArgumentParser()

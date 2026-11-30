@@ -3,7 +3,7 @@ spoon-arm base and up, then fold to rest. Builds on the servos' current goals (n
    python back_out.py TRIAL.json [--no-rest]"""
 import sys, json, yaml, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.rekep.environment import ReKepSO101Env
 from feeding.pickup.adapters.mujoco_model import JOINT_NAMES
 from feeding.pickup.adapters.so101_hardware import motor_to_model

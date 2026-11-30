@@ -1,6 +1,6 @@
 import sys, json, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import two_camera as tc, bowl_arm as BA
 rs, zed = tc.load(); W = json.loads(Path('/tmp/wheel_arm.json').read_text()); X = np.array(W['centre_tri'])
 print('RS centre', np.round(rs.center, 3).tolist(), 'ZED centre', np.round(zed.center, 3).tolist())

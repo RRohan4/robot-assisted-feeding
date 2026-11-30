@@ -2,7 +2,7 @@
 the scoop code's camera calibration (external_camera.json).   python pile_find.py TAG X Y    (X Y = a pixel on the pile)"""
 import sys, json, cv2, numpy as np, torch
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.scoop import real
 from PIL import Image
 from transformers import Sam2Model, Sam2Processor

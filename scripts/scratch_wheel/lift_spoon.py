@@ -2,7 +2,7 @@
 present pose lets the loaded arm sag). The spoon may tilt up to MAXROT deg.   python lift_spoon.py [DZ] [MAXROT]"""
 import sys, yaml, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.rekep.environment import ReKepSO101Env
 from feeding.pickup.adapters.mujoco_model import JOINT_NAMES
 from feeding import bowl_arm as BA

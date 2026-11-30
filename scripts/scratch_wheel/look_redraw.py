@@ -2,7 +2,7 @@
    python look_redraw.py TAG ROLL [ROLL ...]   (runs offline, no hardware)"""
 import sys, json, cv2, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA, two_camera as tc
 tag, rolls = sys.argv[1], [float(r) for r in sys.argv[2:]]
 z = np.load(ROOT/f'outputs/cfg_probe/{tag}.npz'); raw_q = z['q']

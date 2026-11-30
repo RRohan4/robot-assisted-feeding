@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 import cv2, numpy as np, torch
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/s) for s in ('src', 'experiments')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/s) for s in ('src', 'experiments')]
 from feeding.zed_camera import use_sdk_env; use_sdk_env()
 from feeding import bowl_arm as BA, two_camera as tc
 import dual_camera_calib as D

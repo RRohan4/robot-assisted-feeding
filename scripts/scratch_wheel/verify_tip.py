@@ -3,7 +3,7 @@ above the table, measure the real tip with the RealSense (background-subtracted,
 real - commanded.   python verify_tip.py X,Y,H;X,Y,H;...   (H = tip height above the table, m)"""
 import sys, json, time, yaml, cv2, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/s) for s in ('scripts', 'src', 'lerobot/src', 'experiments')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/s) for s in ('scripts', 'src', 'lerobot/src', 'experiments')]
 from feeding import bowl_arm as BA
 from feeding.scoop import real
 from feeding.rekep.environment import ReKepSO101Env

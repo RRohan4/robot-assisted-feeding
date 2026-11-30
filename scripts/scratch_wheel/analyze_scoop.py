@@ -6,7 +6,7 @@ import sys, json
 from pathlib import Path
 import numpy as np, cv2
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.paths import CALIBRATION_DIR
 from feeding.scoop import real
 from feeding.scoop.scene import ScoopScene, load_config

@@ -1,7 +1,7 @@
 """Real claw tip (camera, background-subtracted against /tmp/wheel_obs.npz) vs the model tip at the current joints."""
 import sys, json, yaml, cv2, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/s) for s in ('scripts', 'src', 'lerobot/src', 'experiments')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/s) for s in ('scripts', 'src', 'lerobot/src', 'experiments')]
 from feeding import bowl_arm as BA
 from feeding.rekep.environment import ReKepSO101Env
 base = BA.load_base(); T = np.asarray(base['T']); jm = BA.JointMap(offsets_deg=base['offsets_deg'])

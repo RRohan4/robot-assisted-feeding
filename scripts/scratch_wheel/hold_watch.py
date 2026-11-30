@@ -4,7 +4,7 @@ two reads in a row: stop the squeeze (jaw goal = its present position: no openin
   python hold_watch.py [--max 60] [--every 3]     (run in tmux 'hwatch'; log /tmp/hold_watch.log)"""
 import argparse, sys, time
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 ap = argparse.ArgumentParser(); ap.add_argument('--max', type=int, default=60); ap.add_argument('--every', type=float, default=3.)
 a = ap.parse_args()

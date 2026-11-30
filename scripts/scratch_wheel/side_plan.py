@@ -10,7 +10,7 @@ path_down = the level approach, tcp) plus the tilt chain (thetas, q_tilts, tilt_
 import argparse, json, sys, time
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding'))
 sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 from feeding.rekep import wheel_side as WS, wheel_tilt as WT

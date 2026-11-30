@@ -5,7 +5,7 @@ Directions are as seen standing behind the spoon arm looking at the bowl: 'away'
 import argparse, json, sys, urllib.request
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 ap = argparse.ArgumentParser(); ap.add_argument('--bowl', default='0.38,-0.03'); ap.add_argument('--facing', type=float, default=60.)
 ap.add_argument('--wheel-to-bowl', type=float, default=.105, help='wheel centre to bowl centre, horizontal (m)')

@@ -2,7 +2,7 @@
 import sys, json
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.scoop.scene import ScoopScene, load_config
 from feeding.scoop.solver import SpoonIK
 run = ROOT/sys.argv[1]; tr = json.loads((run/'trial.json').read_text())

@@ -10,7 +10,7 @@
 # (IK straight line), spoon-arm transit (scripted), and the scoop itself (parameterized, by design).
 # MODEL_UP (mm): the arm model reads this much higher than the cameras at the wheel (measured on camera, Nov 28).
 set -o pipefail
-cd ~/feeding
+cd ${FEEDING_ROOT:-~/feeding}
 N=${1:-1}; HIGH=${2:-45}; LOW=${3:-30}; MODEL_UP=${MODEL_UP:-26}; LOOSE=${LOOSE:-80}
 # wrist roll during the tilt: torque OFF (the bowl turns it; Rohan, Nov 28). ROLLOPT="--loose-roll 80" for the old low-torque roll
 ROLLOPT=${ROLLOPT:---slack-roll}
@@ -24,7 +24,7 @@ bail() { tmux kill-session -t hwatch 2>/dev/null; [ -f /tmp/grip_arm_state.json 
 server_up() {   # one long-lived server (ZED + SAM always; the RealSense is released / re-taken with /rs, no restart)
   curl -s -m 20 "localhost:8765/rs?on=1" | grep -q '"realsense": true' && { say "perception server up (both cameras)"; return 0; }
   tmux kill-session -t percep 2>/dev/null; sleep 2
-  tmux new -d -s percep "cd ~/feeding && $PY scripts/scratch_wheel/perception_server.py > /tmp/percep.log 2>&1"
+  tmux new -d -s percep "cd ${FEEDING_ROOT:-~/feeding} && $PY scripts/scratch_wheel/perception_server.py > /tmp/percep.log 2>&1"
   for i in $(seq 60); do curl -s -m 2 localhost:8765/ping >/dev/null && { say "perception server started (both cameras)"; return 0; }; sleep 2; done
   say "=== perception server did not start"; exit 5
 }
@@ -54,7 +54,7 @@ $PY -c "import json,sys; sys.exit(0 if json.load(open('$PLAN'))['ok'] else 1)" |
 run grip --yes --rekep-plan $PLAN --speed .3 ${GRIPOPT:---hold-protect 35 --hold-delta 30} --no-snap
 $PY -c "import json,sys; s=json.load(open('/tmp/grip_arm_state.json')); sys.exit(0 if s.get('jaw_pct',0) > 5 else 1)" || { say "=== nothing gripped"; bail; exit 4; }
 tmux kill-session -t hwatch 2>/dev/null
-tmux new -d -s hwatch "cd ~/feeding && $PY scripts/scratch_wheel/hold_watch.py --max 60 --every 3 > /tmp/hold_watch.log 2>&1"
+tmux new -d -s hwatch "cd ${FEEDING_ROOT:-~/feeding} && $PY scripts/scratch_wheel/hold_watch.py --max 60 --every 3 > /tmp/hold_watch.log 2>&1"
 
 say "4. rise in place to $HIGH deg, back to $LOW deg"
 run stilt $HIGH --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp $ROLLOPT

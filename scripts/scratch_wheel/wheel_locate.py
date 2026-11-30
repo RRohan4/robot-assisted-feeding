@@ -1,7 +1,7 @@
 """Locate the bowl (red) and the wheel taped to it (dark blob next to the bowl, on the bowl-arm side) in the spoon frame."""
 import sys, json, yaml, cv2, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/s) for s in ('scripts', 'src', 'lerobot/src', 'experiments')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/s) for s in ('scripts', 'src', 'lerobot/src', 'experiments')]
 from feeding.rekep.environment import ReKepSO101Env
 env = ReKepSO101Env(yaml.safe_load((ROOT/'src/feeding/rekep/configs/config.yaml').read_text())['env'], execute=False, hardware=True)
 o = env.get_cam_obs(); rgb, D, K, T = o['rgb'], o['depth'], o['intrinsics'], o['T_base_camera']

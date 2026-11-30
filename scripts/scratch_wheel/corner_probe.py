@@ -3,7 +3,7 @@
 import sys, json
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.scoop import tilt as T
 from feeding.scoop.bowl import Bowl
 from feeding.scoop.scene import ScoopScene, load_config

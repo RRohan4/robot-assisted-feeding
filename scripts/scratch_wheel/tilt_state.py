@@ -6,7 +6,7 @@ Prints scoop_real.py arguments:  --bowl-xy X,Y --no-rim-fit --bowl-tilt-deg T --
 import argparse, json, sys
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 from feeding.scoop import tilt as T
 

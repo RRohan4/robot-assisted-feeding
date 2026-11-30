@@ -6,7 +6,7 @@ Prints  --near-edge=START,START_MAX,LAT  (scoop_real.py); picture next to OBS.np
 import argparse, json, sys
 from pathlib import Path
 import cv2, numpy as np, torch
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from PIL import Image
 from transformers import Sam2Model, Sam2Processor
 

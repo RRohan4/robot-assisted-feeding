@@ -2,7 +2,7 @@
 with the RealSense points scaled about the camera centre by s.  python rs_scale.py TAG"""
 import sys, json, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import two_camera as tc
 z = np.load(ROOT/f'outputs/cfg_probe/{sys.argv[1]}.npz'); W = json.loads(Path('/tmp/wheel_arm.json').read_text())
 rs, zed = tc.load(); C = rs.center

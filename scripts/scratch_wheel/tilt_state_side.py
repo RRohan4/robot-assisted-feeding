@@ -6,7 +6,7 @@ keypoints; the bowl's far foot slides on the table). Prints scoop_real.py argume
 import argparse, json, sys
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 from feeding.scoop import tilt as T
 from feeding.rekep import wheel_side as WS, wheel_tilt as WT

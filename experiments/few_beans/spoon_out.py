@@ -3,7 +3,7 @@ to the observe (reset) pose. Prints where it is first."""
 import sys, json, yaml
 from pathlib import Path
 import numpy as np
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding.rekep.environment import ReKepSO101Env
 from feeding.scoop import real
 from feeding.scoop.controller import Planner

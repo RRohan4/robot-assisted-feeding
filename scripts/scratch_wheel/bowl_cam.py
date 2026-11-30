@@ -3,7 +3,7 @@
    bottom edge moved up at its left/right ends (px), and saves outputs/cfg_probe/TAG_bowlcmp_{zed,realsense}.jpg"""
 import sys, argparse, cv2, numpy as np, torch
 from pathlib import Path
-ROOT = Path.home()/'feeding'
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding'))
 from PIL import Image
 from transformers import Sam2Model, Sam2Processor
 ap = argparse.ArgumentParser(); ap.add_argument('tag'); ap.add_argument('base')

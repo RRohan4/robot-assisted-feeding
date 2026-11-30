@@ -5,7 +5,7 @@ Writes /tmp/wheel_arm.json: table plane, wheel centre, top of the tyre, axle (ra
 and outputs/cfg_probe/TAG_wheel_{realsense,zed}.jpg (mask, top point, centre)."""
 import sys, json, argparse, cv2, numpy as np, torch
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA, two_camera as tc
 from PIL import Image
 from transformers import Sam2Model, Sam2Processor

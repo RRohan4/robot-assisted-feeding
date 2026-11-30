@@ -1,7 +1,7 @@
 """Triangulate each labelled pose's RealSense + ZED clicks with the saved *_bowlarm.json and compare with FK (in-sample)."""
 import sys, json, numpy as np
 from pathlib import Path
-ROOT = Path.home()/'feeding'; sys.path[:0] = [str(ROOT/'src')]
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding')); sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA, bowl_arm_calib as BC, two_camera as tc
 run = ROOT/sys.argv[1]
 meta, clicks = json.loads((run/'poses.json').read_text()), json.loads((run/'clicks.json').read_text())

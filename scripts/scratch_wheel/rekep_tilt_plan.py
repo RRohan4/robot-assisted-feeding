@@ -9,7 +9,7 @@ import argparse, json, sys, time
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
-ROOT = Path.home()/'feeding'
+ROOT = Path(__import__('os').environ.get('FEEDING_ROOT', Path.home()/'feeding'))
 sys.path[:0] = [str(ROOT/'src')]
 from feeding import bowl_arm as BA
 from feeding.rekep import wheel_tilt as WT
