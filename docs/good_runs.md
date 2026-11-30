@@ -24,3 +24,17 @@ Tools for any run dir:
 - Seen: the drag is stop-and-go. The control loop ran at ~6 Hz in the drag (0.16 s per step, designed 0.02) with
   35 stalls of 0.3-0.7 s (15 of 58 s). Bowl-arm base yaw visibly gave under the tilted bowl (Rohan).
 - Beans scooped: _fill in_.
+
+## 2026-11-30 172958: full 3-bean run with the ReKep bowl place (repeat of 172430, Rohan: "worked extremely well")
+- Command: `run_strip_full.sh 12` with `PLACE=1` (code = commit 3fd0991 on `three-bean`; launched directly, no popup).
+- Bowl: wheel facing 76 deg (target 60); grip OK (jaw 10.5 -> 8.4 %); 45 cmd reached 17.5 deg by the joints; lowered to
+  8.8 deg by the joints.
+- Place (ReKep `wheel_place`, two cameras): (390, -31) -> (394, -28) mm in the spoon frame, 6 -> 2 mm off the good
+  141234 spot in one move; camera tilt 13.4 -> 9.8 deg; no slip.
+- Scoop: pile found on the beans with AprilTags 443/476 excluded; wrist check bowl/bowl (21 vs 47); aim backed off
+  30 mm to clear the pile; contact, traced to the rim, drag 78 mm, no stall; landing 19 mm off the model
+  (`contact_z_err_mm`, same 19-24 mm every run: see the 6.3 deg bowl-arm -> spoon-arm frame issue).
+- Tilt estimates at the scoop: two-camera 10.9 deg vs the table, 5.1 deg as used (vs spoon-arm z), spoon-side rim fit
+  27.7 deg.
+- Data: 1296 RealSense + 1340 wrist burst frames, `traj.png`, `end_sheet.jpg`, `aim_sheet.jpg`, `demo_1x.mp4`.
+- Beans scooped: about 6 on the spoon after the tuck (wrist frame `keyframes/6_tucked_wrist.jpg`). 172430 before it: 4.
