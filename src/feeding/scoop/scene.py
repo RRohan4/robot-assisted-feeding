@@ -60,8 +60,10 @@ class Spoon:
         if o:
             self.keel_points = np.array([[x, y, z] for x, z in o['keel_bottom_XZ_mm']
                                          for y in (-o['keel_half_width_mm'], o['keel_half_width_mm'])])/1e3
-            knee = [[x, y, z] for x, z in o['knee_corners_spoon_frame_mm']
+            knee = [[x, y, z] for x, z in o.get('knee_corners_spoon_frame_mm', [])
                     for y in (-o['knee_half_width_mm'], o['knee_half_width_mm'])]
+            # side-mounted spoon: the connector from the sleeve's side face to the neck root (hull corners, 3-D)
+            knee += [list(p) for p in o.get('connector_hull_spoon_frame_mm', [])]
             bx = o['sleeve_box_site_frame_mm']
             sleeve = (np.array([[x, y, z] for x in bx['x'] for y in bx['y'] for z in bx['z']])/1e3
                       - self.mount_offset) @ self.R_mount        # site frame -> spoon frame

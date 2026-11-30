@@ -6,7 +6,8 @@ Phases (v1 design):
   insert    one diagonal, tip-first motion along the spoon axis to insert_depth below the surface
   drag      spoon-bowl centre at constant height along u for sweep_len, pitching up (about that centre)
             by pitch_timing * final_pitch; the bowl-wall clamp raises the spoon near the far wall
-  lift      finish the pitch, rise to inspect_above_rim above the rim, hold `hold` s
+  lift      finish the pitch (backing off lift_backoff toward the arm, default 0), rise to inspect_above_rim above
+            the rim, hold `hold` s
 Score (the bowl-scale reading): grams of beans above the rim after the hold, minus spill_weight * grams on the
 table; 0 if aborted. Abort on spoon-bowl contact above abort_bowl_force during insert/drag (the sim's "load spike near z_inner"),
 or any arm-bowl contact above abort_arm_force
@@ -49,9 +50,14 @@ def spoon_axes(u2, elev):
 
 
 class Planner:
-    def __init__(self, scene):
+    """floor_follow (the thin-layer scrape, see scrape_planner): every drag waypoint puts the spoon's lowest point
+    exactly wall_margin above the bowl floor (wall_margin < 0 = pressing into it) instead of a flat drag that is only
+    raised near the wall, and lift A starts from where the drag really ended."""
+
+    def __init__(self, scene, floor_follow=False):
         self.scene, self.bowl, self.spoon = scene, scene.bowl, scene.spoon
         self.cfg = scene.cfg['scoop']
+        self.floor_follow = floor_follow
         spoon_pts, claw_pts = self.spoon.underside_points(), self.spoon.extra_points
         self.under = np.vstack([spoon_pts, claw_pts]) - self.spoon.tip   # relative to the tip, spoon frame
         # the claw gets a larger margin: the shoulder servo saturates near full reach and the arm sags ~1 cm
@@ -65,7 +71,8 @@ class Planner:
         """Raise the tip until every spoon point is wall_margin and every claw point claw_margin (lift:
         claw_margin_lift) above the bowl (rim, table)."""
         pts = self.world_points(np.r_[xy, 0.], u2, elev)
-        margin = np.where(self.is_claw, self.cfg['claw_margin_lift' if lift else 'claw_margin'], self.cfg['wall_margin'])
+        wall = self.cfg.get('wall_margin_lift', self.cfg['wall_margin']) if lift else self.cfg['wall_margin']
+        margin = np.where(self.is_claw, self.cfg['claw_margin_lift' if lift else 'claw_margin'], wall)
         need = self.bowl.floor(pts[:, :2]) + margin - pts[:, 2]
         return max(z, float(need.max()))
 
@@ -110,14 +117,23 @@ class Planner:
             elev = e0 + theta_d*frac
             tip = tip_from_ref(ref0 + np.r_[P.sweep_len*frac*u2, 0.], elev)
             dt = max(P.sweep_len/n_d/c['drag_speed'], np.rad2deg(theta_d/n_d)/c['pitch_rate_deg'])
-            add(np.r_[tip[:2], self.clamp_z(tip[:2], tip[2], u2, elev)], elev, 'drag', dt)
+            z_min = -1. if self.floor_follow else tip[2]           # floor_follow: the clamp alone sets the height
+            add(np.r_[tip[:2], self.clamp_z(tip[:2], z_min, u2, elev)], elev, 'drag', dt)
         # lift A: finish the pitch about the bowl centre while it rises 1.5 cm
         ref1 = ref0 + np.r_[P.sweep_len*u2, 0.]
+        if self.floor_follow:                                       # from where the drag really ended
+            tip_e, a_e, n_e = wps[-1]
+            ref1 = tip_e + d_ref[0]*a_e + d_ref[2]*n_e
         rest = fp - theta_d
         n_a = max(int(np.rad2deg(abs(rest))/2), 2)
         for k in range(1, n_a+1):
             elev = e0 + theta_d + rest*k/n_a
-            tip = tip_from_ref(ref1 + [0, 0, .015*k/n_a], elev)
+            # lift_backoff (m, default 0): pull back toward the arm (-u) while pitching, before rising past the far
+            # wall (Nov 24: the bowl arm grips the far rim of a bowl tilted toward the spoon arm)
+            # (done over the first half of the pitch: pitching about the dish swings the tip forward)
+            # lift_rise (m, default .015): how far the dish rises while it pitches; 0 = the wrist turns the spoon up in
+            # place about the dish centre (Rohan, Nov 28: 'rotate the wrist upward rather than slide diagonally out')
+            tip = tip_from_ref(ref1 + np.r_[-c.get('lift_backoff', 0.)*u2*min(1., 2*k/n_a), c.get('lift_rise', .015)*k/n_a], elev)
             add(np.r_[tip[:2], self.clamp_z(tip[:2], tip[2], u2, elev, lift=True)], elev, 'lift',
                 max(np.rad2deg(abs(rest)/n_a)/c['pitch_rate_deg'], .01))
         tip = wps[-1][0].copy()
@@ -149,6 +165,62 @@ class Planner:
     def insertion_feasible(self, P):
         """Entry check used inside select_entry: the straight insertion clears the bowl unraised."""
         return lambda entry: self.insert_length(entry, P) is not None
+
+
+def scrape_planner(scene, press=.003, lift_wall=.004, overrides=None):
+    """Planner for the thin-layer floor-following scrape (experiments/soft_scrape, thin_layer_fixes): spoon-to-bowl
+    margin -press for the insert end and the drag (the dish follows the floor contour `press` below it; the
+    torque cap, not the geometry, bounds the force), lift_wall for the lift. Claw / camera margins stay as configured
+    (real: 20 / 25 mm). `overrides` (e.g. slower speeds) go into a copy of scene.cfg['scoop']."""
+    from types import SimpleNamespace
+    cfg = dict(scene.cfg['scoop'], **(overrides or {}))
+    cfg.update(wall_margin=-float(press), wall_margin_lift=float(lift_wall))
+    return Planner(SimpleNamespace(bowl=scene.bowl, spoon=scene.spoon, cfg=dict(scene.cfg, scoop=cfg)),
+                   floor_follow=True)
+
+
+SCRAPE_OFFSETS = [(float(dx), float(dy)) for dx in np.arange(-.045, .0301, .0075) for dy in np.arange(-.03, .0301, .015)]
+
+
+def plan_scrape(planner, ik, P, floor_surface_above=.007, offsets=SCRAPE_OFFSETS, max_ik=8):
+    """The scrape's default entry and plan (scrape_transic st.py base): radial drags from candidate entries around
+    the believed bowl centre, ordered by how close the drag's dish midpoint is to the centre; the first that clears
+    the bowl and solves the IK wins. No bean knowledge: aiming at bean clusters was worse in sim (the floor scrape
+    yields little off-centre, where the floor curves up). P.insert_depth is ignored: the insert ends with the spoon
+    `press` into the floor. The "surface" (floor + floor_surface_above) only sets where the insert slows down.
+    Returns (entry, P_used, (wps, phases, dts, info, Q, ok, pe, ae)) or None."""
+    from dataclasses import replace
+    from .perception import Entry
+    bowl = planner.bowl
+    c = bowl.center[:2]
+    e0 = -np.deg2rad(P.alpha_deg)
+    surf0 = float(bowl.z_inner(0.)) + floor_surface_above
+    d_ref = planner.spoon.bowl_center - planner.spoon.tip
+    cands = []
+    for off in offsets:
+        p = c + np.asarray(off)
+        u = p/np.linalg.norm(p)
+        z_I = planner.clamp_z(p, -1., u, e0) + 1e-5
+        # Planner.insert_length samples only 6 lengths: if none clears, retry with a shorter straight insertion into
+        # the same insert end point (surface lowered; it only changes the insertion length and speed)
+        for ds in (0., .003, .006, .009, .012):
+            Pk = replace(P, insert_depth=surf0 - ds - z_I)
+            entry = Entry(p, u, surf0 - ds, 0., 0)
+            if planner.insert_length(entry, Pk) is not None:
+                break
+        else:
+            continue
+        wps, phases, _, _ = planner.plan(entry, Pk)
+        dish = [t + d_ref[0]*a + d_ref[2]*n for (t, a, n), ph in zip(wps, phases) if ph == 'drag']
+        cands.append((float(np.linalg.norm(np.mean(dish, 0)[:2] - c)), entry, Pk))
+    cands.sort(key=lambda t: t[0])
+    for k, (dist, entry, Pk) in enumerate(cands[:max_ik]):
+        plan = plan_and_solve(planner, ik, entry, Pk)
+        if plan[5]:
+            entry.n_valid = len(cands)
+            plan[3]['scrape_dish_mid_from_centre'] = dist
+            return entry, Pk, plan
+    return None
 
 
 def plan_and_solve(planner, ik, entry, P):
@@ -212,7 +284,11 @@ def active_beans(scene, ik, Q, radius):
 
 
 def run_trial(scene, P, seed=0, ik=None, renderer=None, video=None, entry_offset=(0., 0.), log_path=None,
-              entry_override=None, plan=None):
+              entry_override=None, plan=None, torque_cap=None):
+    """torque_cap (optional, the real runner's scrape): dict(fraction, phases, ramp_in_s, ramp_out_s, rejoin_s, joints
+    (arm indices, default shoulder lift / elbow / wrist flex)). The capped actuators' force range is cut to fraction x
+    their nominal one during the capped phases (ramped in per waypoint); when those end, the arm is held at its measured
+    pose while the cap ramps out, then blended back onto the plan, as real.follow does on the robot."""
     t_wall = time.time()
     m, d, cfg = scene.model, scene.data, scene.cfg['scoop']
     rng = np.random.default_rng(seed)
@@ -276,8 +352,17 @@ def run_trial(scene, P, seed=0, ik=None, renderer=None, video=None, entry_offset
                 next_frame += 1/30
     ts = m.opt.timestep
     step(int(.3/ts), Q[0], Q[0])
-    log = dict(t=[], phase=[], tip=[], q=[], ctrl=[], load=[], f_beans=[], f_bowl=[])
+    log = dict(t=[], phase=[], tip=[], q=[], ctrl=[], load=[], f_beans=[], f_bowl=[], cap=[])
     contact_z = None
+    tc = torque_cap
+    Q = np.array(Q, float)                       # targets; re-based after a torque-cap restore
+    cap_j = list((tc or {}).get('joints', (1, 2, 3)))
+    nominal = scene.model.actuator_forcerange[scene.act[cap_j], 1].copy()
+    f_cap, cap_t0, restored = 1., None, False
+
+    def apply_cap(f):
+        scene.model.actuator_forcerange[scene.act[cap_j], 0] = -f*nominal
+        scene.model.actuator_forcerange[scene.act[cap_j], 1] = f*nominal
     for k in range(1, len(Q)):
         if stage == 'air' and phases[k] != 'approach':
             scene = full.reduced(path_active, state=scene)
@@ -293,6 +378,22 @@ def run_trial(scene, P, seed=0, ik=None, renderer=None, video=None, entry_offset
                 m, d = scene.model, scene.data
                 stage = 'spoon'
                 out['n_free_beans_lift'] = int(keep.sum())
+        if tc is not None and not restored:
+            if phases[k] in tc.get('phases', ('insert', 'drag')):
+                cap_t0 = d.time if cap_t0 is None else cap_t0
+                f_cap = tc['fraction'] + (1-tc['fraction'])*max(0., 1 - (d.time-cap_t0)/max(tc.get('ramp_in_s', .15), 1e-3))
+            elif cap_t0 is not None:                 # capped phases over: hold where the arm is, stiffen, rejoin
+                q_meas = d.qpos[scene.arm_qadr[:5]].copy()
+                n_out = max(int(tc.get('ramp_out_s', .6)/ts), 1)
+                for i in range(0, n_out, 10):
+                    apply_cap(tc['fraction'] + (1-tc['fraction'])*(i+10)/n_out)
+                    step(10, q_meas, q_meas)
+                f_cap, restored = 1., True
+                apply_cap(1.)
+                tau = np.cumsum(np.r_[0., dts[k:len(Q)]])[:len(Q)-k]
+                Q[k-1:] = np.vstack([q_meas, Q[k:] + np.outer(np.maximum(0., 1-tau/tc.get('rejoin_s', 1.)),
+                                                              q_meas-Q[k-1])])
+            apply_cap(f_cap)
         step(max(int(round(dts[k]/ts)), 1), Q[k-1], Q[k])
         f_beans, f_bowl, f_arm_bowl = scene.contact_forces()
         tip, R = scene.spoon_pose()
@@ -305,6 +406,7 @@ def run_trial(scene, P, seed=0, ik=None, renderer=None, video=None, entry_offset
         log['load'].append(d.actuator_force[scene.act[:5]].round(4).tolist())
         log['f_beans'].append(round(f_beans, 4))
         log['f_bowl'].append(round(f_bowl + f_arm_bowl, 4))
+        log['cap'].append(round(f_cap, 3))
         if contact_z is None and phases[k] == 'insert' and f_beans > .2:
             contact_z = float(tip[2])
         out['max_spoon_bowl_force'] = max(out.get('max_spoon_bowl_force', 0.), f_bowl)
@@ -315,6 +417,8 @@ def run_trial(scene, P, seed=0, ik=None, renderer=None, video=None, entry_offset
         if f_arm_bowl > cfg['abort_arm_force']:
             out.update(aborted=True, reason=f'arm_hit_bowl_{phases[k]}', abort_force=f_arm_bowl)
             break
+    if tc is not None:
+        apply_cap(1.)                            # never leave a (shared) model capped, e.g. after an abort
     out['surface_contact_err'] = None if contact_z is None else contact_z - entry.surface_z
     out['tracking_err_max'] = float(np.max(np.linalg.norm(np.array(log['tip'])-np.array([w[0] for w in wps[1:len(log['tip'])+1]]), axis=1))) if log['tip'] else None
     if not out['aborted']:

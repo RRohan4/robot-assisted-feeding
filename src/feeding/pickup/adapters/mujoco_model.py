@@ -22,7 +22,9 @@ class MujocoKinematics:
     """Independent FK data; takes only q, never simulator object state."""
     joint_names = JOINT_NAMES
 
-    def __init__(self, table=None):
+    def __init__(self, table=None, obstacles=()):
+        """obstacles: extra static geoms in the base frame, dicts of MuJoCo geom attributes (name, type, size, pos,
+        quat as strings or sequences), e.g. keep-out volumes around things that are not in the model."""
         root = ET.parse(ROBOT_XML).getroot()
         root.find('compiler').set('meshdir', str(ROBOT_XML.parent / 'assets'))
         if table is not None:
@@ -32,6 +34,9 @@ class MujocoKinematics:
             ET.SubElement(root.find('worldbody'), 'geom', name='planning_table', type='plane',
                           size='0 0 .01', pos=' '.join(map(str, -table.offset*n)),
                           quat=' '.join(map(str, quat)))
+        for ob in obstacles:
+            ET.SubElement(root.find('worldbody'), 'geom', **{
+                k: v if isinstance(v, str) else ' '.join(map(str, np.ravel(v))) for k, v in ob.items()})
         self.model = mujoco.MjModel.from_xml_string(ET.tostring(root, encoding='unicode'))
         # Native CCD in MuJoCo 3.8.1 can return a false zero box distance at
         # some base rotations. Use its libccd backend for planning distances.

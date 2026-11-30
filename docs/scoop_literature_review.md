@@ -120,6 +120,25 @@ known rigid body gives a metric depth: within 4% relative error on an 80 mm whee
 bucket-fill [28] and audio [26] methods measure after the tool leaves the material; they suit a post-lift fill
 check. The D435 missing the thin spoon is a known resolution and contrast limit [33].
 
+**Our design for Plan A** [inference; not tested]. The wrist camera is rigid with the spoon, so with the spoon
+CAD model the spoon's image footprint is fixed: arm sag and backlash do not enter the measurement. Plan A is
+therefore not a failed idea; it is unpublished for depth. The one documented failure (Colombo's heap) came
+from using *covered area* for *fill*. Occlusion is not depth, so the design avoids area:
+1. **Boundary, not area.** Measure the furthest point along the spoon neck/back that is still visible
+   (projected from the CAD model), not the fraction covered. Beans that roll into the dish or pile up in front
+   of it hide pixels without the tip going deeper; a boundary on the neck/back is not fooled by that.
+2. **Graduation stripes.** Print stripes on the neck/back so the reading is "last visible stripe" [31], and
+   print the spoon in a colour that contrasts with kidney beans.
+3. **Visual touch-off.** Descend slowly; the first frame where the tip disappears sets the bean-surface height.
+   Then insert a fixed relative distance. This removes the absolute-height error behind the 16-24 mm
+   overshoot without a force sensor.
+4. **Use as a trigger.** Use the stripe reading as a stop trigger and sanity check, not a continuous
+   millimetre servo: bean size (8-15 mm) quantises the boundary to a few mm.
+5. **Known caveats.** The reading is depth below the *local* surface, including the pile pushed up ahead of
+   the spoon, so it reads shallower than depth below the undisturbed surface the sim plans against. The tip is
+   the farthest point from a camera looking along the spoon, so check visibility for the actual mount.
+   Calibrate stripe reading against measured depth on flat and heaped beans before trusting it.
+
 ## 5. Q4: Compensating low-cost arm error without force sensing
 
 The literature mostly does not correct hobby-arm kinematic error; it accepts it and closes the loop through

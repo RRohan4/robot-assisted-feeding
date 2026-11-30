@@ -1,5 +1,12 @@
 {
   "presets": {
+    "tilt_v10": {
+      "params": [43.8, 0.0, 0.05, 0.3, 48.8],
+      "mode": "tilt_scrape",
+      "tilt": {"dr": -0.0056, "dt": 0.0063, "L": 0.05, "press": 0.0018, "d0": -43.8, "d1": -30.8, "lift_el": 5.0,
+               "lift_t": 0.3, "margin": 0.010, "lift_wall": 0.004},
+      "note": "Tilted bowl only (src/feeding/scoop/tilt.py, experiments/bimanual_tilt): the sim's final wedge recipe V10 = radial floor-following scrape whose dish ENDS at the tilted bowl's geometric low point + (dr radial, dt tangential), push (pool on the far half) or pull (near half), dish pitch = floor slope + d0 -> d1 deg, spoon 1.8 mm into the floor, claw/camera margin 10 mm (lift 14). Sim: 15 deg wedge, low side 45 deg right of far (rel az -45): 41% of the last layer in 10 scoops vs 17-19% flat. Needs --torque-cap (20%); scoop_torque_bench.py has not been run on the arm yet. params only label the run. For an uncapped tilted-bowl scoop use side_base etc.: the plain scoop then enters where the beans pool."
+    },
     "plastic_spoon": [
       45.0,
       0.01,
@@ -27,71 +34,155 @@
       0.05,
       0.3,
       60.0
-    ]
+    ],
+    "side_base": [
+      39.3,
+      0.025,
+      0.05,
+      0.21,
+      41.8
+    ],
+    "side_deep": {
+      "params": [
+        41.8,
+        0.029,
+        0.05,
+        0.21,
+        44.3
+      ],
+      "scoop_overrides": {
+        "wall_margin": 0.01,
+        "claw_margin": 0.015,
+        "claw_margin_lift": 0.02
+      }
+    },
+    "side_scrape": {
+      "params": [
+        43.8,
+        0.0,
+        0.05,
+        0.21,
+        46.3
+      ],
+      "mode": "scrape",
+      "press": 0.003,
+      "lift_wall": 0.004,
+      "scoop_overrides": {
+        "insert_speed": 0.015,
+        "drag_speed": 0.015,
+        "lift_speed": 0.02,
+        "pitch_rate_deg": 20
+      }
+    }
   },
+  "bowl_profile": "config/bowl_profile_2026-11-21_ruler.json",
   "bowl_xy_nominal": [
-    0.4,
+    0.3,
     0.0
   ],
   "fingertip_to_dish_center": null,
-  "spoon_note": "Printed sleeve spoon v2 (outputs/spoon/HANDOFF.md, scripts/make_spoon_stl.py): same geometry as the sim spoon (dish 60 x 40 x 12 mm, neck 50 mm, 20 deg bend towards the moving jaw), spoon frame = gripperframe site, so mount_offset = 0. outline = planner_outline from outputs/spoon/spoon_sleeve_bend20_neck50mm.json: the keel under the neck/dish (spoon margin) and the knee + sleeve box (claw margin) for the bowl-clearance checks. fingertip_to_dish_center, if set, overrides neck: keep it null for the printed spoon. Re-run scripts/scoop_real.py --execute --check-spoon after mounting it.",
+  "spoon_note": "Printed SIDE-MOUNT sleeve spoon, drop 10 mm, bend 20 deg, neck 31 mm (outputs/spoon/spoon_side_drop10_bend20_neck31*.stl/.json, make_spoon_stl.py --side-mount --drop 10 --z0 -21.5 --bend 20 --neck 0.031). Claw rolled -90 deg when scooping, wrist camera on top. Dish 60 x 40 x 12 mm. mount_roll_deg -90 puts the dish normal on the camera side (site +y); mount_offset = derived.mount_offset_site_mm (spoon origin 10 mm along site -y, 21.5 mm along site -z, in metres). outline = planner_outline of that JSON: the keel under the neck/dish (spoon margin) and the connector hull + sleeve box (claw margin); the wrist camera housing (camera_mount) is in the claw points from the MuJoCo model. Replaced the v2 upright sleeve spoon (neck 50 mm, roll 0, offset 0). fingertip_to_dish_center must stay null. Re-run --check-spoon and --check-center after mounting it.",
   "spoon": {
-    "neck": 0.05,
+    "neck": 0.038,
     "length": 0.06,
     "width": 0.04,
     "depth": 0.012,
     "thickness": 0.0025,
     "mount_pitch_deg": 20,
+    "mount_roll_deg": -90,
     "mount_offset": [
-      0,
-      0,
-      0
+      0.0,
+      -0.01,
+      -0.0215
     ],
     "outline": {
       "sleeve_box_site_frame_mm": {
         "x": [
-          -38.6,
-          11.7
+          -38.7,
+          9.6
         ],
         "y": [
           -14.0,
-          14.1
+          14.0
         ],
         "z": [
           -40.4,
-          -13.6
+          -15.1
         ]
       },
-      "knee_corners_spoon_frame_mm": [
+      "connector_hull_spoon_frame_mm": [
         [
-          32.0,
+          -10.84,
+          12.02,
+          5.0
+        ],
+        [
+          -10.84,
+          -4.6,
+          5.0
+        ],
+        [
+          1.02,
+          7.69,
+          2.79
+        ],
+        [
+          1.02,
+          -5.3,
+          2.79
+        ],
+        [
+          0.0,
+          -6.0,
+          0.0
+        ],
+        [
+          0.0,
+          -6.0,
           -2.5
         ],
         [
-          -7.2,
-          -14.0
+          0.0,
+          6.0,
+          0.0
         ],
         [
-          -12.2,
-          -27.7
+          0.0,
+          6.0,
+          -2.5
         ],
         [
-          5.8,
-          -27.2
+          13.0,
+          -6.0,
+          0.0
+        ],
+        [
+          13.0,
+          -6.0,
+          -2.5
+        ],
+        [
+          13.0,
+          6.0,
+          0.0
+        ],
+        [
+          13.0,
+          6.0,
+          -2.5
         ]
       ],
-      "knee_half_width_mm": 7.0,
       "keel_bottom_XZ_mm": [
         [
-          30.0,
+          11.0,
           -2.5
         ],
         [
-          50.0,
+          31.0,
           -9.5
         ],
         [
-          72.91,
+          53.91,
           -13.83
         ]
       ],
@@ -105,25 +196,30 @@
   "rim_min_points": 150,
   "rim_max_shift": 0.06,
   "min_observed_fraction": 0.3,
-  "dump_height_above_rim": 0.03,
-  "dump_roll": 2.6,
+  "dump_height_above_rim": 0.15,
+  "dump_roll": 2.618,
+  "dump_shift": 0.03,
   "output_root": "outputs/scoop_real",
-  "preset_note": "plastic_spoon (default) = shallow, gentle baseline for the flimsy plastic spoon: 35 deg entry, tip 1.2 cm under the surface, 5 cm drag, ends 5 deg nose-up. Raise insert_depth (2nd number) in 3 mm steps for more beans. kidney_beans = the sim-tuned scoop (kidney_beans_sim) with the final pitch cut from 64.3 to 55 deg (spoon ends 5 deg nose-up instead of 14): with the drooping plastic spoon the full pitch needs more wrist_flex than the joint has (-95 deg). pitch_timing raised to 0.81 so the pitch done during the drag is unchanged.",
+  "preset_note": "plastic_spoon (default) = shallow, gentle baseline for the flimsy plastic spoon: 35 deg entry, tip 1.2 cm under the surface, 5 cm drag, ends 5 deg nose-up. Raise insert_depth (2nd number) in 3 mm steps for more beans. kidney_beans = the sim-tuned scoop (kidney_beans_sim) with the final pitch cut from 64.3 to 55 deg (spoon ends 5 deg nose-up instead of 14): with the drooping plastic spoon the full pitch needs more wrist_flex than the joint has (-95 deg). pitch_timing raised to 0.81 so the pitch done during the drag is unchanged. --- Side-mount spoon presets (2026-11-18, from sim; vector = alpha_deg, insert_depth, sweep_len, pitch_timing, final_pitch_deg; a preset may also be a dict with params + scoop_overrides (+ mode/press for the scrape)). side_base = the transic_sim base motion for this spoon (alpha 39.3, insert 25 mm, sweep 50 mm, timing 0.21, extra pitch 2.5 deg) at real margins 15/20/25 mm. side_deep = the E1 'deeper and tighter' fixed correction, scaled down for the real arm: the sim's mean best edit on medium/full piles was insert +5-7 mm, alpha +2.5-3.4 deg, margins ~0.77 of the way to sim (wall 6, claw 9, lift 17 mm). Here: insert +4 mm (29 mm), alpha +2.5 deg (41.8), final pitch +2.5 (keeps the 2.5 deg extra), margins about 40% of the way (wall 10, claw 15, lift 20 mm) because the real tip error is ~1 cm (tip_correction is still the plastic-spoon value) and there is no force sensor; E2 showed ending up deeper than planned is the safe direction for yield, so the insert takes most of the edit and the margins the least. side_scrape = the thin-layer floor-following scrape (soft_scrape PressPlanner): dish 3 mm into the floor along the drag, alpha 39.3 + 4.5 deg (scrape_transic: the one useful fixed correction is +4-5 deg steeper), spoon lift margin 4 mm, claw/camera margins unchanged (real 20/25 mm), slower insert/drag/lift. Only run it with --torque-cap (the runner refuses otherwise on hardware): stiff, it pressed 30-55 N in sim.",
   "scoop_overrides": {
-    "pitch_rate_deg": 30,
-    "drag_speed": 0.02,
-    "lift_speed": 0.03,
-    "wall_margin": 0.015,
-    "claw_margin": 0.02,
-    "claw_margin_lift": 0.025
+    "pitch_rate_deg": 45,
+    "drag_speed": 0.04,
+    "lift_speed": 0.05,
+    "wall_margin": 0.005,
+    "claw_margin": 0.015,
+    "claw_margin_lift": 0.02,
+    "insert_speed": 0.03
   },
   "clamp_torque_limit": 900,
-  "travel_speed": 0.25,
+  "sag_correction": {"enabled": false, "joints": [1, 2, 3], "ki": 2.0, "max_deg": 3.0, "phases": ["approach", "insert", "drag"],
+    "freeze_load": 400, "decay_s": 0.5,
+    "note": "2026-11-21: P-only servos sit ~1 deg short (wrist flex ~1.1 deg -> tip 3-4 mm high). Integral on plan - measured for shoulder lift/elbow/wrist flex, clipped +-3 deg, frozen above |load| freeze_load, decays outside the phases. Off with the torque cap."},
+  "travel_speed": 0.7,
   "dump_hold": 1.5,
   "tip_correction": {
-    "radial": 0.022,
-    "down": 0.011,
-    "note": "real tip minus modelled tip for commanded joints near the bowl, from --check-center on 2026-11-12: 2.2 cm short along the arm direction, 1.1 cm low (servo sag). Re-run --check-center after changing the spoon or the calibration."
+    "radial": 0.0,
+    "down": 0.0,
+    "note": "2026-11-21 evening: down 0.011 -> 0. The external camera is calibrated against the uncorrected arm model, so the two already share one frame (ruler: arm model and RealSense both read ~16-18 mm high over the bowl); the 11 mm down correction lifted every scoop 11 mm off the beans the camera sees. Earlier: Set to 0 on 2026-11-21 (Macchiato): with the CAD side-mount spoon and the restored so100_main calibration, the spoon check (outputs/scoop_real/2026-11-21/spoon_check_redraw.png) puts the uncorrected model dish on the real dish (within ~1 cm, the external-camera noise). Previous value from the plastic spoon on the laptop setup: radial 0.022, down 0.011."
   },
   "max_joint_speed": 0.5,
   "depth_feedback": {
@@ -145,5 +241,59 @@
     ],
     "note": "Too deep -> come up: when the signal stays above threshold for `steps` control steps (20 ms each) during the listed phases, the rest of the scoop is raised to the next height in raise_steps (m above the plan). signal 'load' = largest |Present_Load| of shoulder_lift/elbow_flex/wrist_flex (0-1000), 'lag' = deg behind the command. The threshold of 250 is a placeholder: every run logs load per step in trial.json, set it from a good run and a too-deep run before enabling.",
     "settle_s": 0.2
-  }
+  },
+  "bowl_note": "All of this week's sim results (transic_sim, thin_layer_fixes, scrape_transic) put the bowl centre at x = 0.30 m on the table (no platform). Was 0.40 m for the v2 spoon.",
+  "default_preset": "side_base",
+  "torque_cap": {
+    "joints": [
+      "shoulder_lift",
+      "elbow_flex",
+      "wrist_flex"
+    ],
+    "fraction": 0.2,
+    "min_fraction": 0.2,
+    "phases": [
+      "insert",
+      "drag"
+    ],
+    "ramp_in_s": 0.15,
+    "ramp_out_s": 0.6,
+    "rejoin_s": 1.0,
+    "max_error_deg": 4.0,
+    "max_temp_c": 55,
+    "temp_period_s": 0.5,
+    "note": "STS3215 RAM register Torque_Limit (SRAM addr 48, 2 bytes, 0-1000 = 0-100% of max torque; LeRobot feetech/tables.py). Never the EEPROM Max_Torque_Limit (addr 16). 100% = the value read back from each servo before the scoop, restored exactly afterwards. Sim (thin_layer_fixes): 20% of nominal on shoulder lift + elbow + wrist flex bounds the spoon-bowl force at ~10-16 N; 20% is the lowest that holds the arm up (elbow gravity ~15%), at 10% it collapses. Ramped in over ramp_in_s at the insert. Before the lift (NOT 0.4 s into it as in sim: the capped arm lags 3-5 cm) the runner commands the measured pose (no jump), ramps back to 100% over ramp_out_s, then blends the lift back onto the plan over rejoin_s. Abort (hold + restore) if a capped joint is more than max_error_deg behind its command (the env's hard bound is 5.7 deg, its clock stops at 4.5) or any capped servo reads above max_temp_c (STS3215 default Max_Temperature_Limit is ~70 C). Verify all of these with scripts/scoop_torque_bench.py first."
+  },
+  "touchoff": {
+    "camera": "/dev/v4l/by-path/pci-0000:05:00.0-usb-0:1.2:1.0-video-index0",
+    "probe_extra": 0.015,
+    "probe_speed": 0.005,
+    "tip_band_mm": 8.0,
+    "visible_threshold": 0.95,
+    "frames_below": 2,
+    "contact_error_deg": 1.5,
+    "contact_steps": 3,
+    "chroma_tol": 0.06,
+    "brightness_range": [
+      0.6,
+      1.6
+    ],
+    "mask_shift_px": [
+      0,
+      0
+    ],
+    "erode_px": 3,
+    "bias": {
+      "pile": 0.0,
+      "floor": 0.0
+    },
+    "note": "Plan A touch-off (wrist_depth, scrape_transic sec. 5): during a slow probe descent (probe_speed, torque cap on) along the planned insert, extended probe_extra past the plan, stop when the tip band (spoon-frame x within tip_band_mm of the dish tip) of the spoon footprint is < visible_threshold visible for frames_below frames, or (fallback) a capped joint lags > contact_error_deg for contact_steps control steps. pile: surface = FK tip z at the stop + bias.pile; floor (scrape): the floor is shifted by the model spoon-floor clearance at the stop - bias.floor. Bias: run --touchoff-calibrate right after --check-center and copy the printed values here. The footprint is the spoon model projected through wrist_hand_eye.json; 'visible' = still matches the empty-spoon reference frame (calibration/spoon_view.npz). mask_shift_px nudges the projection if the overlay is off."
+  },
+  "stop_rule": {
+    "empty_cover": 0.05,
+    "near_empty_g": 0.5,
+    "note": "After each lift the wrist camera measures the dish coverage (fraction of dish-footprint pixels no longer matching the empty spoon). Below empty_cover = near empty (--weigh: below near_empty_g grams; --sim: the sim's grams). --stop-after-empty N ends the session (or with --stop-prompt asks to tilt the bowl) after N near-empty scoops in a row."
+  },
+  "insert_fallback": true,
+  "insert_fallback_note": "Scoop mode: if no entry is insertable at the preset's insert depth, retry 3 mm shallower down to 5 mm (what the sim base plan did: 'go as deep as the margins allow'); printed when used. false = stop with 'No valid entry' as before."
 }
