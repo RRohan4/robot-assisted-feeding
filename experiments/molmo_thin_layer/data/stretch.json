@@ -1,0 +1,1120 @@
+[
+ {
+  "scene": "scene00",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene00",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.38100032438861764,
+   0.0018676486489638652
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene00",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.37669127664498553,
+   -0.000793525682977629
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene00",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.38752216986822874,
+   0.028825606456624422
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene01",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene01",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "arm_hit_bowl_drag",
+  "entry_p": [
+   0.3950148459033505,
+   -0.013104757920964192
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene01",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3769694466757069,
+   -0.0007969460487842734
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene01",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3912068875302266,
+   0.029796961155311334
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene02",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene02",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3430664159309354,
+   0.024107369768119856
+  ]
+ },
+ {
+  "scene": "scene02",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.35453995866542104,
+   0.021072205419801662
+  ]
+ },
+ {
+  "scene": "scene02",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.37473049495105043,
+   0.039383985069221715
+  ]
+ },
+ {
+  "scene": "scene03",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene03",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.34906432069355176,
+   -0.024137426430937053
+  ]
+ },
+ {
+  "scene": "scene03",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3569909519975044,
+   -0.0248205930897992
+  ]
+ },
+ {
+  "scene": "scene03",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3663762543723707,
+   0.012611003764823592
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene04",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene04",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3530451358742826,
+   0.020439455234826952
+  ]
+ },
+ {
+  "scene": "scene04",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.36422302352801006,
+   0.0015845118753991412
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene04",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.37809313627916524,
+   0.03560399943510461
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene05",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene05",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3570932645273883,
+   -0.029757772043948996
+  ]
+ },
+ {
+  "scene": "scene05",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3677203445076814,
+   -0.0014352498980730254
+  ],
+  "insert_depth": -0.004
+ },
+ {
+  "scene": "scene05",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3960475543851737,
+   0.02958483558363137
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene06",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene06",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3610803472244807,
+   0.02791858354828466
+  ]
+ },
+ {
+  "scene": "scene06",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.36728043790244536,
+   0.021414367910633662
+  ]
+ },
+ {
+  "scene": "scene06",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3854683379217202,
+   0.04359617792410547
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene07",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene07",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3491368402522819,
+   -0.03528510619570931
+  ]
+ },
+ {
+  "scene": "scene07",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.35605688598263124,
+   -0.030289927302934717
+  ]
+ },
+ {
+  "scene": "scene07",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.37982432043751735,
+   0.03385558557049921
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene08",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene08",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3990047597012336,
+   -0.0074930471305395515
+  ],
+  "insert_depth": 0.002
+ },
+ {
+  "scene": "scene08",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3944740659671506,
+   -0.0017803014967597989
+  ],
+  "insert_depth": 0.002
+ },
+ {
+  "scene": "scene08",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3957283715302075,
+   0.02316498444470219
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene09",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene09",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.36315521921306937,
+   0.0391090236075614
+  ]
+ },
+ {
+  "scene": "scene09",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3729298291405371,
+   0.024219415773396574
+  ],
+  "insert_depth": -0.004
+ },
+ {
+  "scene": "scene09",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3801199779915263,
+   0.04057810520452332
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene10",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene10",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3710763772989562,
+   -0.027970581203438878
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene10",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.36273820485599706,
+   0.0004799866423991473
+  ]
+ },
+ {
+  "scene": "scene10",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.384517073815251,
+   0.033355544924700914
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene11",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene11",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3850203370709584,
+   0.014952246099843107
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene11",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3870415729809242,
+   0.011468362305161732
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene11",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.39149664240650156,
+   0.026634559559683323
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene12",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene12",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.39907585449900224,
+   -0.02997752897645084
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene12",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "arm_hit_bowl_drag",
+  "entry_p": [
+   0.3919365056517936,
+   -0.00837642374889366
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene12",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.40126168452898286,
+   0.024557921145724835
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene13",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene13",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.33701466019232695,
+   0.011110373412933916
+  ]
+ },
+ {
+  "scene": "scene13",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3411712773672385,
+   0.009622704625223343
+  ]
+ },
+ {
+  "scene": "scene13",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3706010900196012,
+   0.02909916475130156
+  ]
+ },
+ {
+  "scene": "scene14",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene14",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.39501938567415457,
+   -0.014977038319399182
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene14",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3890405705093238,
+   -0.008301956651613972
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene14",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.394284195573241,
+   0.037048185658941385
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene15",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene15",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3970586814026761,
+   0.026220856319044715
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene15",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3907803069725051,
+   0.02086296358706082
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene15",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.40425056351978556,
+   0.0390403953840491
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene16",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene16",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3430566219712699,
+   -0.02225232142516342
+  ]
+ },
+ {
+  "scene": "scene16",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3597499908282663,
+   -0.001334150833427116
+  ]
+ },
+ {
+  "scene": "scene16",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3826614927412623,
+   0.0468072573971648
+  ]
+ },
+ {
+  "scene": "scene17",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene17",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.35700036620348713,
+   -0.0018593769073097786
+  ]
+ },
+ {
+  "scene": "scene17",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.36422302352801006,
+   0.0015845118753991412
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene17",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.38512563574053993,
+   0.028942481578737477
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene18",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene18",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3811419309299651,
+   -0.039235198772202266
+  ],
+  "insert_depth": -0.008
+ },
+ {
+  "scene": "scene18",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.37471177455160254,
+   -0.011363106471181578
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene18",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.390508129182528,
+   0.028150456162197583
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene19",
+  "method": "bowl centre",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.373,
+   0.0
+  ],
+  "insert_depth": -0.002
+ },
+ {
+  "scene": "scene19",
+  "method": "best (ground truth)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3710979842625217,
+   -0.03170183785157218
+  ]
+ },
+ {
+  "scene": "scene19",
+  "method": "molmo P1 (wrist)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_feasible_insertion",
+  "entry_p": [
+   0.3589743467348788,
+   0.005317708791966477
+  ]
+ },
+ {
+  "scene": "scene19",
+  "method": "molmo P1 (ext)",
+  "grams": 0.0,
+  "aborted": false,
+  "reason": "",
+  "entry_p": [
+   0.3921189122983402,
+   0.039741317209174364
+  ],
+  "insert_depth": 0.0
+ },
+ {
+  "scene": "scene00",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene01",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene02",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene03",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene04",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene05",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene06",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene07",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene08",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene09",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene10",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene11",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene12",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene13",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene14",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene15",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene16",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene17",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene18",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ },
+ {
+  "scene": "scene19",
+  "method": "planner (select_entry)",
+  "grams": 0.0,
+  "aborted": true,
+  "reason": "no_valid_entry",
+  "entry_p": null,
+  "insert_depth": 0.027
+ }
+]

@@ -1,0 +1,99 @@
+{"t": "02:50:25", "lev": "thin", "tag": "E1 A0", "worlds": 172, "secs": 61.82949233055115, "ok": true}
+{"t": "02:51:42", "lev": "thin", "tag": "E1 A1", "worlds": 187, "secs": 76.62417101860046, "ok": true}
+{"t": "02:52:38", "lev": "thin", "tag": "E1 A2", "worlds": 147, "secs": 56.2078971862793, "ok": true}
+{"t": "02:53:46", "lev": "thin", "tag": "E1 B0", "worlds": 208, "secs": 67.48018646240234, "ok": true}
+{"t": "02:55:58", "lev": "thin", "tag": "E1 B1", "worlds": 208, "secs": 74.0832691192627, "ok": true}
+{"t": "02:57:11", "lev": "thin", "tag": "E1 B2", "worlds": 160, "secs": 53.70550608634949, "ok": true}
+{"t": "02:57:33", "lev": "thin", "tag": "E1 C", "worlds": 2, "secs": 20.10570764541626, "ok": true}
+{"t": "03:02:06", "lev": "medium", "tag": "E1 A0", "worlds": 131, "secs": 252.60597395896912, "ok": true}
+{"t": "03:06:28", "lev": "medium", "tag": "E1 A1", "worlds": 133, "secs": 261.3527731895447, "ok": true}
+{"t": "03:10:40", "lev": "medium", "tag": "E1 A2", "worlds": 132, "secs": 252.0949673652649, "ok": true}
+{"t": "03:15:06", "lev": "medium", "tag": "E1 A3", "worlds": 132, "secs": 266.704176902771, "ok": true}
+{"t": "03:19:18", "lev": "medium", "tag": "E1 A4", "worlds": 133, "secs": 251.38470149040222, "ok": true}
+{"t": "03:23:34", "lev": "medium", "tag": "E1 A5", "worlds": 130, "secs": 256.2714376449585, "ok": true}
+{"t": "03:27:08", "lev": "medium", "tag": "E1 B0", "worlds": 96, "secs": 213.37849307060242, "ok": true}
+{"t": "03:30:35", "lev": "medium", "tag": "E1 B1", "worlds": 96, "secs": 206.85766887664795, "ok": true}
+{"t": "03:34:00", "lev": "medium", "tag": "E1 B2", "worlds": 95, "secs": 205.714191198349, "ok": true}
+{"t": "03:37:30", "lev": "medium", "tag": "E1 B3", "worlds": 96, "secs": 209.27757287025452, "ok": true}
+{"t": "03:41:06", "lev": "medium", "tag": "E1 B4", "worlds": 96, "secs": 216.12925028800964, "ok": true}
+{"t": "03:45:17", "lev": "medium", "tag": "E1 B5", "worlds": 96, "secs": 251.05718994140625, "ok": true}
+{"t": "03:48:50", "lev": "medium", "tag": "E1 C", "worlds": 72, "secs": 198.02234435081482, "ok": true}
+{"t": "04:00:35", "lev": "full", "tag": "E1 A0", "worlds": 107, "secs": 677.6293308734894, "ok": true}
+{"t": "04:13:45", "lev": "full", "tag": "E1 A1", "worlds": 106, "secs": 790.2800154685974, "ok": true}
+{"t": "04:49:15", "lev": "full", "tag": "E1 A2", "worlds": 72, "secs": 2128.6837639808655, "ok": true}
+{"t": "05:02:53", "lev": "full", "tag": "E1 B0", "worlds": 72, "secs": 815.1702694892883, "ok": true}
+{"t": "05:16:36", "lev": "full", "tag": "E1 B1", "worlds": 72, "secs": 823.24844789505, "ok": true}
+{"t": "05:27:24", "lev": "full", "tag": "E1 B2", "worlds": 48, "secs": 647.1942279338837, "ok": true}
+{"t": "05:33:04", "lev": "full", "tag": "E1 C", "worlds": 30, "secs": 333.22148609161377, "ok": true}
+{"t": "05:36:19", "lev": "thin", "tag": "E2 A0", "worlds": 156, "secs": 97.9467420578003, "ok": true}
+{"t": "05:37:47", "lev": "thin", "tag": "E2 A1", "worlds": 177, "secs": 87.69593501091003, "ok": true}
+{"t": "05:39:23", "lev": "thin", "tag": "E2 A2", "worlds": 178, "secs": 96.0678117275238, "ok": true}
+{"t": "05:40:57", "lev": "thin", "tag": "E2 A3", "worlds": 188, "secs": 93.69029426574707, "ok": true}
+{"t": "05:42:06", "lev": "thin", "tag": "E2 A4", "worlds": 147, "secs": 69.30589389801025, "ok": true}
+{"t": "05:42:53", "lev": "thin", "tag": "E2 A5", "worlds": 89, "secs": 46.92102241516113, "ok": true}
+{"t": "05:44:14", "lev": "thin", "tag": "E2 B0", "worlds": 208, "secs": 81.114572763443, "ok": true}
+{"t": "05:45:34", "lev": "thin", "tag": "E2 B1", "worlds": 208, "secs": 80.1410403251648, "ok": true}
+{"t": "05:47:04", "lev": "thin", "tag": "E2 B2", "worlds": 208, "secs": 90.22127437591553, "ok": true}
+{"t": "05:49:25", "lev": "thin", "tag": "E2 B3", "worlds": 208, "secs": 92.61072707176208, "ok": true}
+{"t": "05:51:42", "lev": "thin", "tag": "E2 B4", "worlds": 208, "secs": 86.40596652030945, "ok": true}
+{"t": "05:52:29", "lev": "thin", "tag": "E2 B5", "worlds": 112, "secs": 47.4196617603302, "ok": true}
+{"t": "05:53:10", "lev": "thin", "tag": "E2 C", "worlds": 24, "secs": 36.388978242874146, "ok": true}
+{"t": "05:57:57", "lev": "medium", "tag": "E2 A0", "worlds": 112, "secs": 263.80790305137634, "ok": true}
+{"t": "06:01:17", "lev": "medium", "tag": "E2 A1", "worlds": 85, "secs": 199.5791883468628, "ok": true}
+{"t": "06:04:59", "lev": "medium", "tag": "E2 A2", "worlds": 98, "secs": 222.58041167259216, "ok": true}
+{"t": "06:09:11", "lev": "medium", "tag": "E2 A3", "worlds": 103, "secs": 251.6186797618866, "ok": true}
+{"t": "06:13:40", "lev": "medium", "tag": "E2 A4", "worlds": 120, "secs": 268.9757845401764, "ok": true}
+{"t": "06:18:57", "lev": "medium", "tag": "E2 A5", "worlds": 109, "secs": 316.77009868621826, "ok": true}
+{"t": "06:23:08", "lev": "medium", "tag": "E2 A6", "worlds": 85, "secs": 250.97824716567993, "ok": true}
+{"t": "06:28:45", "lev": "medium", "tag": "E2 A7", "worlds": 102, "secs": 337.24029898643494, "ok": true}
+{"t": "06:33:37", "lev": "medium", "tag": "E2 A8", "worlds": 104, "secs": 292.3561415672302, "ok": true}
+{"t": "06:38:34", "lev": "medium", "tag": "E2 A9", "worlds": 97, "secs": 297.16471791267395, "ok": true}
+{"t": "06:43:30", "lev": "medium", "tag": "E2 A10", "worlds": 102, "secs": 295.0993220806122, "ok": true}
+{"t": "06:53:00", "lev": "medium", "tag": "E2 A11", "worlds": 78, "secs": 570.2223806381226, "ok": true}
+{"t": "06:58:37", "lev": "medium", "tag": "E2 B0", "worlds": 96, "secs": 337.4130115509033, "ok": true}
+{"t": "07:03:20", "lev": "medium", "tag": "E2 B1", "worlds": 96, "secs": 283.06747245788574, "ok": true}
+{"t": "07:07:05", "lev": "medium", "tag": "E2 B2", "worlds": 96, "secs": 224.79426860809326, "ok": true}
+{"t": "07:11:35", "lev": "medium", "tag": "E2 B3", "worlds": 96, "secs": 269.87423968315125, "ok": true}
+{"t": "07:15:16", "lev": "medium", "tag": "E2 B4", "worlds": 96, "secs": 220.45759844779968, "ok": true}
+{"t": "07:18:43", "lev": "medium", "tag": "E2 B5", "worlds": 96, "secs": 207.4230556488037, "ok": true}
+{"t": "07:22:30", "lev": "medium", "tag": "E2 B6", "worlds": 96, "secs": 227.4579210281372, "ok": true}
+{"t": "07:26:15", "lev": "medium", "tag": "E2 B7", "worlds": 96, "secs": 224.4446313381195, "ok": true}
+{"t": "07:29:54", "lev": "medium", "tag": "E2 B8", "worlds": 96, "secs": 219.44098830223083, "ok": true}
+{"t": "07:33:32", "lev": "medium", "tag": "E2 B9", "worlds": 96, "secs": 217.88592100143433, "ok": true}
+{"t": "07:37:17", "lev": "medium", "tag": "E2 B10", "worlds": 96, "secs": 224.49533772468567, "ok": true}
+{"t": "07:40:53", "lev": "medium", "tag": "E2 B11", "worlds": 96, "secs": 216.0305323600769, "ok": true}
+{"t": "07:45:37", "lev": "medium", "tag": "E2 C", "worlds": 114, "secs": 264.0199227333069, "ok": true}
+{"t": "08:01:12", "lev": "full", "tag": "E2 A0", "worlds": 104, "secs": 909.8930175304413, "ok": true}
+{"t": "08:12:59", "lev": "full", "tag": "E2 A1", "worlds": 107, "secs": 706.7870264053345, "ok": true}
+{"t": "08:20:54", "lev": "full", "tag": "E2 A2", "worlds": 70, "secs": 475.06674432754517, "ok": true}
+{"t": "08:28:31", "lev": "full", "tag": "E2 B0", "worlds": 72, "secs": 456.7314774990082, "ok": true}
+{"t": "08:36:03", "lev": "full", "tag": "E2 B1", "worlds": 72, "secs": 452.3205807209015, "ok": true}
+{"t": "08:42:11", "lev": "full", "tag": "E2 B2", "worlds": 48, "secs": 368.22243642807007, "ok": true}
+{"t": "08:47:05", "lev": "full", "tag": "E2 C", "worlds": 31, "secs": 287.21610498428345, "ok": true}
+{"t": "08:48:57", "lev": "thin", "tag": "E3 thin", "worlds": 6, "secs": 21.612630605697632, "ok": true}
+{"t": "08:54:39", "lev": "medium", "tag": "E3 medium", "worlds": 136, "secs": 303.14875078201294, "ok": true}
+{"t": "08:57:49", "lev": "medium", "tag": "E3 medium", "worlds": 77, "secs": 189.8315784931183, "ok": true}
+{"t": "09:06:28", "lev": "full", "tag": "E3 full", "worlds": 80, "secs": 500.0223276615143, "ok": true}
+{"t": "09:13:14", "lev": "medium", "tag": "E4 oracle friction 0.3 medium", "worlds": 150, "secs": 332.4994695186615, "ok": true}
+{"t": "09:29:36", "lev": "full", "tag": "E4 oracle friction 0.3 full", "worlds": 150, "secs": 941.9427435398102, "ok": true}
+{"t": "09:35:44", "lev": "medium", "tag": "E4 oracle tip 8 mm low (sag) medium", "worlds": 150, "secs": 332.6995151042938, "ok": true}
+{"t": "09:46:55", "lev": "medium", "tag": "E4 step 0 friction 0.3 medium", "worlds": 24, "secs": 108.2241792678833, "ok": true}
+{"t": "09:48:39", "lev": "medium", "tag": "E4 step 0 tip 8 mm low (sag) medium", "worlds": 24, "secs": 104.41858053207397, "ok": true}
+{"t": "09:51:51", "lev": "medium", "tag": "E4 step 1 friction 0.3 medium", "worlds": 24, "secs": 113.73620271682739, "ok": true}
+{"t": "09:53:40", "lev": "medium", "tag": "E4 step 1 tip 8 mm low (sag) medium", "worlds": 24, "secs": 109.87810349464417, "ok": true}
+{"t": "09:56:56", "lev": "medium", "tag": "E4 step 2 friction 0.3 medium", "worlds": 24, "secs": 116.43784093856812, "ok": true}
+{"t": "09:58:44", "lev": "medium", "tag": "E4 step 2 tip 8 mm low (sag) medium", "worlds": 24, "secs": 108.5216474533081, "ok": true}
+{"t": "10:01:54", "lev": "medium", "tag": "E4 step 3 friction 0.3 medium", "worlds": 24, "secs": 112.93761730194092, "ok": true}
+{"t": "10:03:42", "lev": "medium", "tag": "E4 step 3 tip 8 mm low (sag) medium", "worlds": 24, "secs": 108.32434439659119, "ok": true}
+{"t": "10:06:52", "lev": "medium", "tag": "E4 step 4 friction 0.3 medium", "worlds": 24, "secs": 111.48613452911377, "ok": true}
+{"t": "10:08:40", "lev": "medium", "tag": "E4 step 4 tip 8 mm low (sag) medium", "worlds": 24, "secs": 108.12420058250427, "ok": true}
+{"t": "10:11:53", "lev": "medium", "tag": "E4 step 5 friction 0.3 medium", "worlds": 24, "secs": 115.04023218154907, "ok": true}
+{"t": "10:13:42", "lev": "medium", "tag": "E4 step 5 tip 8 mm low (sag) medium", "worlds": 24, "secs": 108.82644248008728, "ok": true}
+{"t": "10:16:48", "lev": "medium", "tag": "E4 step 6 friction 0.3 medium", "worlds": 24, "secs": 109.73294448852539, "ok": true}
+{"t": "10:18:36", "lev": "medium", "tag": "E4 step 6 tip 8 mm low (sag) medium", "worlds": 24, "secs": 107.72608351707458, "ok": true}
+{"t": "10:21:44", "lev": "medium", "tag": "E4 step 7 friction 0.3 medium", "worlds": 24, "secs": 110.427161693573, "ok": true}
+{"t": "10:23:31", "lev": "medium", "tag": "E4 step 7 tip 8 mm low (sag) medium", "worlds": 24, "secs": 107.019686460495, "ok": true}
+{"t": "10:26:43", "lev": "medium", "tag": "E4 step 8 friction 0.3 medium", "worlds": 24, "secs": 113.23041796684265, "ok": true}
+{"t": "10:28:28", "lev": "medium", "tag": "E4 step 8 tip 8 mm low (sag) medium", "worlds": 24, "secs": 104.1177499294281, "ok": true}
+{"t": "10:31:40", "lev": "medium", "tag": "E4 step 9 friction 0.3 medium", "worlds": 24, "secs": 113.08377695083618, "ok": true}
+{"t": "10:33:25", "lev": "medium", "tag": "E4 step 9 tip 8 mm low (sag) medium", "worlds": 24, "secs": 105.16945195198059, "ok": true}

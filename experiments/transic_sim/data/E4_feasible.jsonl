@@ -1,0 +1,144 @@
+{"ep": "E4o|friction 0.3|medium|0", "tried": 48, "feasible": 24}
+{"ep": "E4o|friction 0.3|medium|1", "tried": 48, "feasible": 24}
+{"ep": "E4o|friction 0.3|medium|2", "tried": 48, "feasible": 24}
+{"ep": "E4o|friction 0.3|medium|3", "tried": 60, "feasible": 24}
+{"ep": "E4o|friction 0.3|medium|4", "tried": 52, "feasible": 24}
+{"ep": "E4o|friction 0.3|medium|5", "tried": 50, "feasible": 24}
+{"ep": "E4o|friction 0.3|full|0", "tried": 54, "feasible": 24}
+{"ep": "E4o|friction 0.3|full|1", "tried": 48, "feasible": 24}
+{"ep": "E4o|friction 0.3|full|2", "tried": 54, "feasible": 24}
+{"ep": "E4o|friction 0.3|full|3", "tried": 60, "feasible": 24}
+{"ep": "E4o|friction 0.3|full|4", "tried": 48, "feasible": 24}
+{"ep": "E4o|friction 0.3|full|5", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|medium|0", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|medium|1", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|medium|2", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|medium|3", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|medium|4", "tried": 60, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|medium|5", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|full|0", "tried": 58, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|full|1", "tried": 50, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|full|2", "tried": 54, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|full|3", "tried": 48, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|full|4", "tried": 62, "feasible": 24}
+{"ep": "E4o|tip 8 mm low (sag)|full|5", "tried": 48, "feasible": 24}
+{"ep": "E4|friction 0.3|medium|0|0", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|0", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|0", "tried": 74, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|0", "tried": 70, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|0", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|0", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|0", "tried": 70, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|0", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|0", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|0", "tried": 66, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|0", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|0", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|1", "tried": 72, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|1", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|1", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|1", "tried": 70, "feasible": 31}
+{"ep": "E4|friction 0.3|medium|4|1", "tried": 68, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|1", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|1", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|1", "tried": 72, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|1", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|1", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|1", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|1", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|2", "tried": 70, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|2", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|2", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|2", "tried": 66, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|2", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|2", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|2", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|2", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|2", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|2", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|2", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|2", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|3", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|3", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|3", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|3", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|3", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|3", "tried": 66, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|3", "tried": 74, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|3", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|3", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|3", "tried": 66, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|3", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|3", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|4", "tried": 72, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|4", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|4", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|4", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|4", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|4", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|4", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|4", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|4", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|4", "tried": 66, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|4", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|4", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|5", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|5", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|5", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|5", "tried": 80, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|5", "tried": 70, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|5", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|5", "tried": 78, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|5", "tried": 78, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|5", "tried": 68, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|5", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|5", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|5", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|6", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|6", "tried": 66, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|6", "tried": 66, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|6", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|6", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|6", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|6", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|6", "tried": 70, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|6", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|6", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|6", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|6", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|7", "tried": 70, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|7", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|7", "tried": 68, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|7", "tried": 84, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|7", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|7", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|7", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|7", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|7", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|7", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|7", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|7", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|8", "tried": 66, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|8", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|8", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|8", "tried": 78, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|8", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|8", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|8", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|8", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|8", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|8", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|8", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|8", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|0|9", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|1|9", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|2|9", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|3|9", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|4|9", "tried": 64, "feasible": 32}
+{"ep": "E4|friction 0.3|medium|5|9", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|0|9", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|1|9", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|2|9", "tried": 64, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|3|9", "tried": 66, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|4|9", "tried": 66, "feasible": 32}
+{"ep": "E4|tip 8 mm low (sag)|medium|5|9", "tried": 66, "feasible": 32}

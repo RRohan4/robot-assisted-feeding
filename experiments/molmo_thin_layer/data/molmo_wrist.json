@@ -1,0 +1,642 @@
+{
+ "/pub0/rohan/molmo_thin/scenes/scene00/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     321.28,
+     234.72
+    ]
+   ],
+   "seconds": 3.54,
+   "raw": "<points coords=\"1 1 502 489\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     317.44,
+     240.0
+    ]
+   ],
+   "seconds": 1.73,
+   "raw": "<points coords=\"1 1 496 500\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     322.56,
+     235.2
+    ]
+   ],
+   "seconds": 1.58,
+   "raw": "<points coords=\"1 1 504 490\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene01/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     321.28,
+     234.24
+    ]
+   ],
+   "seconds": 1.78,
+   "raw": "<points coords=\"1 1 502 488\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     322.56,
+     240.48
+    ]
+   ],
+   "seconds": 1.78,
+   "raw": "<points coords=\"1 1 504 501\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     322.56,
+     238.07999999999998
+    ]
+   ],
+   "seconds": 1.59,
+   "raw": "<points coords=\"1 1 504 496\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene02/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     283.52,
+     269.28000000000003
+    ]
+   ],
+   "seconds": 1.74,
+   "raw": "<points coords=\"1 1 443 561\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     295.68,
+     269.28000000000003
+    ]
+   ],
+   "seconds": 2.02,
+   "raw": "<points coords=\"1 1 462 561\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     285.44,
+     265.92
+    ]
+   ],
+   "seconds": 1.67,
+   "raw": "<points coords=\"1 1 446 554\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene03/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     363.52,
+     264.48
+    ]
+   ],
+   "seconds": 1.69,
+   "raw": "<points coords=\"1 1 568 551\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     363.52,
+     260.64000000000004
+    ]
+   ],
+   "seconds": 1.78,
+   "raw": "<points coords=\"1 1 568 543\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     363.52,
+     264.48
+    ]
+   ],
+   "seconds": 1.84,
+   "raw": "<points coords=\"1 1 568 551\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene04/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     317.44,
+     253.92000000000002
+    ]
+   ],
+   "seconds": 1.6,
+   "raw": "<points coords=\"1 1 496 529\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     320.64,
+     248.16
+    ]
+   ],
+   "seconds": 1.71,
+   "raw": "<points coords=\"1 1 501 517\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     317.44,
+     251.52
+    ]
+   ],
+   "seconds": 1.57,
+   "raw": "<points coords=\"1 1 496 524\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene05/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     322.56,
+     248.16
+    ]
+   ],
+   "seconds": 1.57,
+   "raw": "<points coords=\"1 1 504 517\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     322.56,
+     241.92000000000002
+    ]
+   ],
+   "seconds": 1.75,
+   "raw": "<points coords=\"1 1 504 504\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     322.56,
+     246.72
+    ]
+   ],
+   "seconds": 1.6,
+   "raw": "<points coords=\"1 1 504 514\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene06/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     283.52,
+     250.08
+    ]
+   ],
+   "seconds": 1.58,
+   "raw": "<points coords=\"1 1 443 521\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     285.44,
+     246.72
+    ]
+   ],
+   "seconds": 1.73,
+   "raw": "<points coords=\"1 1 446 514\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     283.52,
+     246.72
+    ]
+   ],
+   "seconds": 1.58,
+   "raw": "<points coords=\"1 1 443 514\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene07/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     373.12,
+     265.92
+    ]
+   ],
+   "seconds": 1.59,
+   "raw": "<points coords=\"1 1 583 554\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     401.28,
+     255.84
+    ]
+   ],
+   "seconds": 1.83,
+   "raw": "<points coords=\"1 1 627 533\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     375.03999999999996,
+     263.04
+    ]
+   ],
+   "seconds": 1.6,
+   "raw": "<points coords=\"1 1 586 548\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene08/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     322.56,
+     210.72
+    ]
+   ],
+   "seconds": 1.57,
+   "raw": "<points coords=\"1 1 504 439\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     325.12,
+     212.64000000000001
+    ]
+   ],
+   "seconds": 1.71,
+   "raw": "<points coords=\"1 1 508 443\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     325.12,
+     212.64000000000001
+    ]
+   ],
+   "seconds": 1.59,
+   "raw": "<points coords=\"1 1 508 443\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene09/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     279.04,
+     241.92000000000002
+    ]
+   ],
+   "seconds": 1.61,
+   "raw": "<points coords=\"1 1 436 504\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     283.52,
+     241.92000000000002
+    ]
+   ],
+   "seconds": 1.62,
+   "raw": "<points coords=\"1 1 443 504\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     276.48,
+     240.48
+    ]
+   ],
+   "seconds": 1.49,
+   "raw": "<points coords=\"1 1 432 501\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene10/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     319.36,
+     255.84
+    ]
+   ],
+   "seconds": 1.48,
+   "raw": "<points coords=\"1 1 499 533\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     321.28,
+     246.72
+    ]
+   ],
+   "seconds": 1.63,
+   "raw": "<points coords=\"1 1 502 514\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     320.64,
+     255.84
+    ]
+   ],
+   "seconds": 1.49,
+   "raw": "<points coords=\"1 1 501 533\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene11/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     300.79999999999995,
+     221.28
+    ]
+   ],
+   "seconds": 1.48,
+   "raw": "<points coords=\"1 1 470 461\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     300.79999999999995,
+     229.92
+    ]
+   ],
+   "seconds": 1.69,
+   "raw": "<points coords=\"1 1 470 479\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     303.36,
+     227.51999999999998
+    ]
+   ],
+   "seconds": 1.48,
+   "raw": "<points coords=\"1 1 474 474\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene12/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     333.44,
+     214.08
+    ]
+   ],
+   "seconds": 1.49,
+   "raw": "<points coords=\"1 1 521 446\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     333.44,
+     217.92000000000002
+    ]
+   ],
+   "seconds": 1.64,
+   "raw": "<points coords=\"1 1 521 454\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     333.44,
+     217.92000000000002
+    ]
+   ],
+   "seconds": 1.5,
+   "raw": "<points coords=\"1 1 521 454\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene13/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     303.36,
+     289.92
+    ]
+   ],
+   "seconds": 1.5,
+   "raw": "<points coords=\"1 1 474 604\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     303.36,
+     288.48
+    ]
+   ],
+   "seconds": 1.65,
+   "raw": "<points coords=\"1 1 474 601\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     303.36,
+     289.92
+    ]
+   ],
+   "seconds": 1.52,
+   "raw": "<points coords=\"1 1 474 604\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene14/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     333.44,
+     217.92000000000002
+    ]
+   ],
+   "seconds": 1.5,
+   "raw": "<points coords=\"1 1 521 454\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     332.8,
+     222.72
+    ]
+   ],
+   "seconds": 1.64,
+   "raw": "<points coords=\"1 1 520 464\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     337.28000000000003,
+     221.28
+    ]
+   ],
+   "seconds": 1.49,
+   "raw": "<points coords=\"1 1 527 461\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene15/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     285.44,
+     216.48000000000002
+    ]
+   ],
+   "seconds": 1.49,
+   "raw": "<points coords=\"1 1 446 451\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     287.36,
+     215.04
+    ]
+   ],
+   "seconds": 1.65,
+   "raw": "<points coords=\"1 1 449 448\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     285.44,
+     215.04
+    ]
+   ],
+   "seconds": 1.48,
+   "raw": "<points coords=\"1 1 446 448\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene16/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     322.56,
+     260.64000000000004
+    ]
+   ],
+   "seconds": 1.52,
+   "raw": "<points coords=\"1 1 504 543\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     322.56,
+     255.84
+    ]
+   ],
+   "seconds": 1.67,
+   "raw": "<points coords=\"1 1 504 533\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     321.28,
+     255.84
+    ]
+   ],
+   "seconds": 1.53,
+   "raw": "<points coords=\"1 1 502 533\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene17/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     317.44,
+     253.92000000000002
+    ]
+   ],
+   "seconds": 1.61,
+   "raw": "<points coords=\"1 1 496 529\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     322.56,
+     248.16
+    ]
+   ],
+   "seconds": 2.05,
+   "raw": "<points coords=\"1 1 504 517\">where a spoon should scoop to pick up the most beans.</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     317.44,
+     246.72
+    ]
+   ],
+   "seconds": 1.77,
+   "raw": "<points coords=\"1 1 496 514\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene18/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     339.20000000000005,
+     238.07999999999998
+    ]
+   ],
+   "seconds": 1.77,
+   "raw": "<points coords=\"1 1 530 496\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     340.48,
+     241.92000000000002
+    ]
+   ],
+   "seconds": 2.17,
+   "raw": "<points coords=\"1 1 532 504\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     339.20000000000005,
+     240.48
+    ]
+   ],
+   "seconds": 1.8,
+   "raw": "<points coords=\"1 1 530 501\">spot in the bowl with the most beans</points>"
+  }
+ },
+ "/pub0/rohan/molmo_thin/scenes/scene19/wrist.png": {
+  "Point to the largest cluster of beans in the bowl.": {
+   "points": [
+    [
+     311.03999999999996,
+     262.08000000000004
+    ]
+   ],
+   "seconds": 1.71,
+   "raw": "<points coords=\"1 1 486 546\">largest cluster of beans in the bowl</points>"
+  },
+  "Point to where a spoon should scoop to pick up the most beans.": {
+   "points": [
+    [
+     313.6,
+     246.72
+    ]
+   ],
+   "seconds": 1.91,
+   "raw": "<points coords=\"1 1 490 514\">where a spoon should scoop to pick up the most beans</points>"
+  },
+  "Point to the spot in the bowl with the most beans.": {
+   "points": [
+    [
+     311.03999999999996,
+     255.84
+    ]
+   ],
+   "seconds": 1.76,
+   "raw": "<points coords=\"1 1 486 533\">spot in the bowl with the most beans</points>"
+  }
+ }
+}

@@ -1,0 +1,7 @@
+/pub0/rohan/transic_sim/train_e3.py:90: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  return net, float(loss)
+r20 {'n': 20, 'res_loss': 0.0030350966844707727, 'gate_loss': 0.0006839393172413111, 'gate_test_acc': 0.7580645161290323, 'gate_pos_rate_train': 0.4}
+r50 {'n': 50, 'res_loss': 0.007643791846930981, 'gate_loss': 0.0014448619913309813, 'gate_test_acc': 0.8387096774193549, 'gate_pos_rate_train': 0.4}
+r100 {'n': 100, 'res_loss': 0.013450469821691513, 'gate_loss': 0.0026862341910600662, 'gate_test_acc': 0.8064516129032258, 'gate_pos_rate_train': 0.45}
+rall {'n': 186, 'res_loss': 0.03269592300057411, 'gate_loss': 0.004544723313301802, 'gate_test_acc': 0.8387096774193549, 'gate_pos_rate_train': 0.43010752688172044}

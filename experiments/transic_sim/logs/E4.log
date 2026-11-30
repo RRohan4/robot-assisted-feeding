@@ -1,0 +1,46 @@
+E4 levels ['medium', 'full'] (thin rescued in E1: False)
+/pub0/rohan/transic_sim/gp_e4.py:85: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  print(f'pretrain it {it}: nll/pt {float(loss):.3f}, noise sd {float((m.log_noise.exp() + .25).sqrt()):.2f} g, '
+pretrain it 0: nll/pt 1.643, noise sd 2.06 g, signal sd 4.82 g
+pretrain it 300: nll/pt 0.510, noise sd 1.35 g, signal sd 5.59 g
+pretrain it 600: nll/pt 0.314, noise sd 1.00 g, signal sd 6.33 g
+pretrain it 900: nll/pt 0.207, noise sd 0.81 g, signal sd 7.27 g
+pretrain it 1200: nll/pt 0.139, noise sd 0.71 g, signal sd 7.35 g
+pretrained on 3029 nominal E1 rollouts; held-out RMSE 0.66 g, corr 0.99
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 150 worlds, 12.7 s sim in 323 s; 150 planned, 0 aborted; grams 1.1
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 150 worlds, 13.9 s sim in 923 s; 150 planned, 0 aborted; grams 9.3
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 150 worlds, 12.8 s sim in 323 s; 150 planned, 30 aborted; grams 4.3
+E4 levels ['medium'] (thin rescued in E1: False)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.1 s sim in 99 s; 24 planned, 0 aborted; grams 3.5
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.2 s sim in 95 s; 24 planned, 12 aborted; grams 9.8
+[09:48] E4 step 0: base 4.6 g, bo_scratch 4.6 g, pre_noadapt 3.0 g, pre_adapt 3.0 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.8 s sim in 105 s; 24 planned, 0 aborted; grams 4.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.8 s sim in 101 s; 24 planned, 11 aborted; grams 6.6
+[09:53] E4 step 1: base 4.3 g, bo_scratch 1.8 g, pre_noadapt 4.4 g, pre_adapt 3.6 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 13.0 s sim in 108 s; 24 planned, 0 aborted; grams 3.6
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.5 s sim in 99 s; 24 planned, 12 aborted; grams 9.1
+[09:58] E4 step 2: base 4.5 g, bo_scratch 2.7 g, pre_noadapt 3.9 g, pre_adapt 2.8 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.6 s sim in 104 s; 24 planned, 0 aborted; grams 3.9
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.7 s sim in 99 s; 24 planned, 5 aborted; grams 6.2
+[10:03] E4 step 3: base 4.9 g, bo_scratch 3.9 g, pre_noadapt 5.6 g, pre_adapt 2.7 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.4 s sim in 103 s; 24 planned, 0 aborted; grams 4.4
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.7 s sim in 99 s; 24 planned, 10 aborted; grams 7.9
+[10:08] E4 step 4: base 4.9 g, bo_scratch 3.7 g, pre_noadapt 3.8 g, pre_adapt 3.0 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.9 s sim in 106 s; 24 planned, 0 aborted; grams 4.3
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.6 s sim in 100 s; 24 planned, 8 aborted; grams 8.0
+[10:13] E4 step 5: base 4.5 g, bo_scratch 4.6 g, pre_noadapt 4.1 g, pre_adapt 3.1 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.3 s sim in 101 s; 24 planned, 0 aborted; grams 3.2
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.5 s sim in 98 s; 24 planned, 6 aborted; grams 6.7
+[10:18] E4 step 6: base 4.5 g, bo_scratch 4.0 g, pre_noadapt 3.3 g, pre_adapt 2.8 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.4 s sim in 101 s; 24 planned, 0 aborted; grams 5.3
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.4 s sim in 98 s; 24 planned, 10 aborted; grams 8.2
+[10:23] E4 step 7: base 4.5 g, bo_scratch 5.8 g, pre_noadapt 3.7 g, pre_adapt 4.1 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.5 s sim in 104 s; 24 planned, 0 aborted; grams 5.4
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.2 s sim in 95 s; 24 planned, 11 aborted; grams 8.1
+[10:28] E4 step 8: base 4.7 g, bo_scratch 3.7 g, pre_noadapt 3.9 g, pre_adapt 3.9 g
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.6 s sim in 104 s; 24 planned, 0 aborted; grams 3.8
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.2 s sim in 96 s; 24 planned, 13 aborted; grams 9.0
+[10:33] E4 step 9: base 4.7 g, bo_scratch 2.7 g, pre_noadapt 2.8 g, pre_adapt 3.4 g
+E4_DONE

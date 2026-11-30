@@ -1,0 +1,12 @@
+nefc overflow - please increase njmax beyond 5550
+nefc overflow - please increase njmax beyond 5550
+nefc overflow - please increase njmax beyond 5550
+nefc overflow - please increase njmax beyond 5550
+settled 36 piles of 150 beans in 4 s; finite True
+[thin] 36 scenes: surface 0.0163 m above table (floor 0.0046), beans in bowl 100
+settled 36 piles of 450 beans in 15 s; finite True
+[medium] 36 scenes: surface 0.0270 m above table (floor 0.0046), beans in bowl 450
+[full] 16 scenes: surface 0.0427 m above table (floor 0.0046), beans in bowl 1050
+[thin] rendered; in-bowl seen fraction 0.87
+[medium] rendered; in-bowl seen fraction 0.86
+[full] rendered; in-bowl seen fraction 0.86

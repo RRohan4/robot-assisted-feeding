@@ -1,0 +1,15 @@
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 6 worlds, 10.4 s sim in 15 s; 6 planned, 0 aborted; grams 0.0
+[08:48] E3 eval thin: 270 trials
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 136 worlds, 12.6 s sim in 294 s; 136 planned, 8 aborted; grams 5.7
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 77 worlds, 12.8 s sim in 180 s; 77 planned, 14 aborted; grams 3.2
+[08:57] E3 eval medium: 270 trials
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 80 worlds, 13.5 s sim in 482 s; 80 planned, 10 aborted; grams 17.4
+[09:06] E3 eval full: 80 trials
+E3_DONE

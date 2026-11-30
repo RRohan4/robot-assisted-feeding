@@ -1,0 +1,15 @@
+[2026-11-17 02:47:04] start scenes
+[2026-11-17 02:48:24] end scenes rc=0
+[2026-11-17 02:48:24] start E1
+[2026-11-17 05:33:05] end E1 rc=0
+[2026-11-17 05:33:05] start E2
+[2026-11-17 08:47:06] end E2 rc=0
+[2026-11-17 08:47:06] start E3train
+[2026-11-17 08:48:29] end E3train rc=0
+[2026-11-17 08:48:29] start E3eval
+[2026-11-17 09:06:28] end E3eval rc=0
+[2026-11-17 09:06:29] start E4
+[2026-11-17 09:43:45] E4 (medium+full) stopped; restarting medium-only
+[2026-11-17 09:43:45] start E4medium
+[2026-11-17 10:33:25] end E4medium rc=0
+[2026-11-17 10:33:25] QUEUE_DONE

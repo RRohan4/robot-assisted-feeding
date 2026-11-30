@@ -1,0 +1,63 @@
+  g = append(wrapped_grad(x), 0.0)
+E2 thin: 72 episodes, base plannable 0
+E2 medium: 72 episodes, base plannable 40
+E2 full: 16 episodes, base plannable 16
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 156 worlds, 11.9 s sim in 83 s; 156 planned, 14 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 177 worlds, 12.4 s sim in 74 s; 177 planned, 11 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 178 worlds, 12.2 s sim in 84 s; 178 planned, 29 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 188 worlds, 12.1 s sim in 81 s; 188 planned, 18 aborted; grams 0.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 147 worlds, 11.8 s sim in 58 s; 147 planned, 28 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 89 worlds, 11.8 s sim in 36 s; 89 planned, 3 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 208 worlds, 12.4 s sim in 69 s; 208 planned, 14 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 208 worlds, 12.1 s sim in 65 s; 208 planned, 32 aborted; grams 0.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 208 worlds, 11.9 s sim in 76 s; 208 planned, 23 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 208 worlds, 12.3 s sim in 77 s; 208 planned, 9 aborted; grams 0.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 208 worlds, 11.6 s sim in 71 s; 208 planned, 36 aborted; grams 0.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 112 worlds, 11.6 s sim in 39 s; 112 planned, 2 aborted; grams 0.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 24 worlds, 12.2 s sim in 29 s; 24 planned, 0 aborted; grams 1.4
+[05:53] E2 thin: 72 episodes done in 19 min
+   E2 thin: base 0.00 g | median random edit 0.00 | best edit 0.27 (confirmed 0.24) over 72 episodes
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 112 worlds, 12.7 s sim in 247 s; 112 planned, 18 aborted; grams 1.6
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 85 worlds, 12.2 s sim in 180 s; 85 planned, 8 aborted; grams 0.7
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 98 worlds, 12.3 s sim in 206 s; 98 planned, 14 aborted; grams 0.4
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 103 worlds, 12.8 s sim in 237 s; 103 planned, 18 aborted; grams 2.7
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 120 worlds, 12.7 s sim in 254 s; 120 planned, 18 aborted; grams 1.7
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 109 worlds, 12.1 s sim in 301 s; 109 planned, 9 aborted; grams 0.2
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 85 worlds, 12.7 s sim in 236 s; 85 planned, 22 aborted; grams 1.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 102 worlds, 12.3 s sim in 322 s; 102 planned, 14 aborted; grams 1.5
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 104 worlds, 13.1 s sim in 275 s; 104 planned, 22 aborted; grams 1.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 97 worlds, 12.3 s sim in 281 s; 97 planned, 18 aborted; grams 0.4
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 102 worlds, 12.6 s sim in 277 s; 102 planned, 0 aborted; grams 0.9
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 78 worlds, 12.7 s sim in 554 s; 78 planned, 31 aborted; grams 2.4
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.7 s sim in 322 s; 96 planned, 5 aborted; grams 2.3
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 13.0 s sim in 273 s; 96 planned, 11 aborted; grams 1.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.2 s sim in 215 s; 96 planned, 7 aborted; grams 0.6
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.9 s sim in 259 s; 96 planned, 10 aborted; grams 3.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.4 s sim in 211 s; 96 planned, 4 aborted; grams 2.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.1 s sim in 198 s; 96 planned, 6 aborted; grams 0.7
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.7 s sim in 217 s; 96 planned, 32 aborted; grams 1.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.7 s sim in 215 s; 96 planned, 8 aborted; grams 2.2
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.5 s sim in 210 s; 96 planned, 10 aborted; grams 1.5
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.8 s sim in 208 s; 96 planned, 11 aborted; grams 0.6
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.6 s sim in 215 s; 96 planned, 0 aborted; grams 1.8
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 96 worlds, 12.3 s sim in 206 s; 96 planned, 17 aborted; grams 2.4
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 114 worlds, 12.5 s sim in 254 s; 114 planned, 1 aborted; grams 4.9
+[07:45] E2 medium: 72 episodes done in 112 min
+   E2 medium: base 1.25 g | median random edit 0.18 | best edit 4.10 (confirmed 3.89) over 72 episodes
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 104 worlds, 13.9 s sim in 882 s; 104 planned, 11 aborted; grams 9.5
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 107 worlds, 13.9 s sim in 680 s; 107 planned, 31 aborted; grams 9.0
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 70 worlds, 13.6 s sim in 448 s; 70 planned, 4 aborted; grams 10.6
+  g = append(wrapped_grad(x), 0.0)
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 72 worlds, 13.0 s sim in 434 s; 72 planned, 1 aborted; grams 13.1
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 72 worlds, 12.9 s sim in 434 s; 72 planned, 10 aborted; grams 12.8
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 48 worlds, 13.7 s sim in 350 s; 48 planned, 0 aborted; grams 13.6
+batch (np.float64(0.01), np.float64(20.0), np.float64(0.031), np.float64(-90.0), np.float64(-0.0215)) @ 0.3: 31 worlds, 13.0 s sim in 270 s; 31 planned, 0 aborted; grams 17.2
+[08:47] E2 full: 16 episodes done in 61 min
+   E2 full: base 10.76 g | median random edit 7.94 | best edit 17.71 (confirmed 17.02) over 16 episodes
+E2_DONE
