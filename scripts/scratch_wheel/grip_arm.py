@@ -19,7 +19,7 @@ from scipy.spatial.transform import Rotation
 
 STATE = Path('/tmp/grip_arm_state.json')
 ap = argparse.ArgumentParser()
-ap.add_argument('mode', choices=('show', 'settle', 'raise', 'shake', 'plan', 'hover', 'grip', 'lift', 'down', 'release', 'rtilt', 'ctilt', 'stilt'))
+ap.add_argument('mode', choices=('show', 'settle', 'raise', 'shake', 'plan', 'hover', 'grip', 'lift', 'down', 'release', 'rtilt', 'ctilt', 'stilt', 'place'))
 ap.add_argument('--rekep-plan', default=None, help='hover/grip/rtilt: execute this ReKep plan (rekep_tilt_plan.py --out) '
                 'instead of the hand-made plan; rtilt follows its path_tilt<--stage>')
 ap.add_argument('--ctilt-max', type=float, default=45., help='ctilt: the commanded tilt (with sag correction) never exceeds this (deg)')
@@ -78,6 +78,13 @@ ap.add_argument('--hold-protect', type=int, default=60, help='gripper Protective
 ap.add_argument('--jaw-max-temp', type=int, default=55, help='relax the hold if the gripper gets hotter (C)')
 ap.add_argument('--speed', type=float, default=.2)
 ap.add_argument('--lift-speed', type=float, default=.06)
+ap.add_argument('--place-xy', type=float, nargs=2, default=[.394, -.026], help='place: bowl rim centre target, SPOON-arm frame (m); default = good run 141234')
+ap.add_argument('--place-tilt', type=float, default=None, help='place: bowl tilt vs the table at the target (deg, camera metric); default = keep the measured tilt')
+ap.add_argument('--place-az', type=float, default=0., help='place: low-side turn vs the measured low side (deg)')
+ap.add_argument('--place-max', type=float, default=.04, help='place: largest move per round (m)')
+ap.add_argument('--place-tol', type=float, default=.006, help='place: done when the camera centre is this close (m)')
+ap.add_argument('--place-rounds', type=int, default=2, help='place: measure / solve / move rounds')
+ap.add_argument('--dry-run', action='store_true', help='place: solve from the camera pose, do not move')
 a = ap.parse_args()
 
 SERVER = 'http://127.0.0.1:8765'
@@ -342,8 +349,8 @@ try:
     gid = int(jm.ids[5])
     jaw_pct = lambda: (io._read(56, gid) - jm.lo[5])/(jm.hi[5] - jm.lo[5])*100
     st0 = json.loads(STATE.read_text()) if STATE.exists() else {}
-    jaw_ref = st0.get('jaw_pct') if a.mode in ('lift', 'down', 'raise', 'shake', 'rtilt', 'ctilt', 'stilt') else None
-    if jaw_ref is None and a.mode in ('lift', 'down', 'raise', 'shake', 'rtilt', 'ctilt', 'stilt'):
+    jaw_ref = st0.get('jaw_pct') if a.mode in ('lift', 'down', 'raise', 'shake', 'rtilt', 'ctilt', 'stilt', 'place') else None
+    if jaw_ref is None and a.mode in ('lift', 'down', 'raise', 'shake', 'rtilt', 'ctilt', 'stilt', 'place'):
         jaw_ref = jaw_pct()
 
     class Slip(Exception):
@@ -587,6 +594,85 @@ try:
             if a.droop_comp:
                 comp = np.clip(np.deg2rad(droop), -np.deg2rad(6.), np.deg2rad(6.))   # not cumulative: the shortfall follows the goal
         print(f'[stilt] done: claw tilt {bs(io.q()[:5])["tilt"]:.1f} deg (target {target:.1f}); jaw {jaw_pct():.1f} %', flush=True)
+    elif a.mode == 'place':                               # SIDE grip: move the held bowl over the table (Nov 30)
+        # ReKep wheel_place program (stage 3): camera rim centre to the target xy, bowl axis to the target tilt/low side;
+        # path: wheel grasped, the scanned body's lowest point on the table, lean in a band. Bowl pose from the
+        # TWO CAMERAS only (never the bowl-arm joints: the wheel spins in the jaws). Measure, move, measure again.
+        from feeding.rekep import wheel_side as WS, wheel_tilt as WT, wheel_place as WP
+        R_ = json.loads(Path(a.rekep_plan).read_text())
+        G_ = R_['geom']
+        g_ = WT.wheel_geometry(R_['wheel'], G_['shift'], G_['rs_scale'], G_['foot_r'])
+        A_ = WS.make_arm(g_, jm, G_['tip_past'], G_['open_pct'], G_['joint_margin_deg'], G_['rim_above'], obstacles=G_.get('obstacles', False))
+        S_ = BA.load_base()['T']
+        st_ = json.loads(STATE.read_text())
+        comp_in = np.array(st_.get('comp', [0.]*5), float)
+        goal_q = lambda: jm.raw_to_q(np.array([io._read(42, i) for i in jm.ids], float))[:5]
+        q_plan = np.array(st_['q_plan'], float) if st_.get('q_plan') else goal_q() - comp_in
+        rid = int(jm.ids[4])
+        if a.loose_roll > 0:                              # same loose roll as the stilt before it (restored at release)
+            if st_.get('roll_tl_orig') is None:
+                st_['roll_tl_orig'] = int(io._read(BA.TORQUE_LIMIT, rid)); STATE.write_text(json.dumps(st_))
+            io._write(BA.TORQUE_LIMIT, rid, int(a.loose_roll))
+        tgt = np.array(a.place_xy, float)
+
+        def measure():
+            server('/bowl?reset=1')
+            p_ = server('/bowl?track=1')
+            if 'rim_centre_arm' not in p_:
+                raise SystemExit(f'[place] no camera bowl pose: {str(p_)[:200]}')
+            c_s = S_[:3, :3] @ np.asarray(p_['rim_centre_arm']) + S_[:3, 3]
+            n_, nt_ = np.asarray(p_['axis'], float), np.asarray(p_['table'][0], float)
+            tilt_ = float(np.degrees(np.arccos(abs(n_ @ nt_)/np.linalg.norm(n_)/np.linalg.norm(nt_))))
+            return p_, c_s, tilt_
+        for rnd in range(a.place_rounds + 1):
+            pose_, c_s, tilt_m = measure()
+            err = tgt - c_s[:2]
+            print(f'[place] round {rnd}: CAMERA bowl centre ({c_s[0]*1e3:.0f}, {c_s[1]*1e3:.0f}) mm (spoon frame), tilt '
+                  f'{tilt_m:.1f} deg (estimator {pose_.get("tilt_deg", float("nan")):.1f}); target ({tgt[0]*1e3:.0f}, '
+                  f'{tgt[1]*1e3:.0f}); off by {np.linalg.norm(err)*1e3:.0f} mm', flush=True)
+            if np.linalg.norm(err) <= a.place_tol or rnd == a.place_rounds:
+                break
+            step_xy = c_s[:2] + err*min(1., a.place_max/np.linalg.norm(err))
+            tilt_goal = tilt_m if a.place_tilt is None else a.place_tilt
+            t0_ = time.time()
+            res = WP.solve(A_, q_plan, pose_, step_xy, tilt_goal, a.place_az if rnd == 0 else 0.)
+            m_ = WT.margins_deg(res['path'], A_.lim)
+            print(f'[place] ReKep solve {time.time()-t0_:.1f} s: {"OK" if res["ok"] else "NOT OK"}; to ({step_xy[0]*1e3:.0f}, '
+                  f'{step_xy[1]*1e3:.0f}) tilt {tilt_goal:.1f}; pos err {res["position_error_m"]*1e3:.1f} mm, path cost '
+                  f'{res["path_constraint_max_m"]*1e3:.1f} mm, clearance {res["clearance_m"]*1e3:.0f} mm, margin {m_.min():.1f} deg, '
+                  f'joints move {np.round(np.degrees(res["q"] - q_plan), 1).tolist()} deg', flush=True)
+            if not res['ok']:
+                raise SystemExit('[place] ReKep placement not OK: not moving, holding')
+            if a.dry_run:
+                print('[place] dry run: not moving', flush=True)
+                break
+            cmd = np.asarray(res['path']) + comp_in
+            if a.slack_roll:
+                cmd[:, 4] = io.q()[4]
+                io._write(BA.TORQUE_ENABLE, rid, 0, 1)
+                try:
+                    io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.12 if a.lift_speed <= .3 else .3, check=slip_check, joints=range(4), max_speed=max(.3, a.lift_speed))
+                    time.sleep(.5)
+                finally:                                  # lock the roll where the bowl left it (goal first)
+                    io._write(BA.GOAL, rid, io._read(BA.PRESENT, rid)); io._write(BA.TORQUE_ENABLE, rid, 1, 1)
+            else:
+                if a.loose_roll > 0:                     # loose roll (still at its stilt torque limit): start where it is
+                    cmd[:, 4] += io.q()[4] - cmd[0, 4]
+                cmd[:, 4] = np.clip(cmd[:, 4], A_.lim[4, 0] + .005, A_.lim[4, 1] - .005)
+                io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.25 if a.loose_roll > 0 else .12, check=slip_check,
+                          max_speed=max(.3, a.lift_speed), track=range(4) if a.loose_roll > 0 else None)
+            slip_check()
+            time.sleep(.4)
+            q_plan = np.asarray(res['q'], float)
+            st_ = json.loads(STATE.read_text()); st_.update(q_plan=q_plan.tolist(), placed=True); STATE.write_text(json.dumps(st_))
+            print(f'[place] moved; jaw {jaw_pct():.1f} %', flush=True)
+        if a.snap:
+            try:
+                qz = io.q(); qz[:5] -= np.deg2rad(jm.offsets)
+                server('/snap?tag=placed&q=' + ','.join(f'{x:.5f}' for x in qz))
+            except Exception as e:
+                print(f'[place] snap skipped: {e}', flush=True)
+        print(f'[place] done: camera centre off target by {np.linalg.norm(tgt - c_s[:2])*1e3:.0f} mm, tilt {tilt_m:.1f} deg; jaw {jaw_pct():.1f} %', flush=True)
     elif a.mode == 'rtilt':                               # ReKep tilt path (wheel_tilt program, stage --stage)
         R_ = json.loads(Path(a.rekep_plan).read_text())
         path = np.array(R_[f'path_tilt{a.stage}'])

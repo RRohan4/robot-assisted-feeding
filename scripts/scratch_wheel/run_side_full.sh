@@ -19,7 +19,7 @@ LIFT=${LIFT:-0.8}; STEP=${STEP:-25}
 export DISPLAY=:1 XAUTHORITY=/run/user/$(id -u)/gdm/Xauthority MUJOCO_GL=egl
 PY=.venv/bin/python; G="timeout 300 $PY scripts/scratch_wheel/grip_arm.py"; PLAN=/tmp/side_live.json
 T0=$(date +%s); say() { echo "[$(( $(date +%s) - T0 ))s] $*"; }
-run() { say "--- $*"; $G "$@" --jaw-max-temp 60 2>&1 | grep -E "\[(rekep|stilt|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
+run() { say "--- $*"; $G "$@" --jaw-max-temp 60 2>&1 | grep -E "\[(rekep|stilt|place|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
 bail() { tmux kill-session -t hwatch 2>/dev/null; [ -f /tmp/grip_arm_state.json ] && { $G stilt 5 --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT --jaw-max-temp 62 2>&1 | grep -E "\[stilt\] done"; $G release --yes --no-snap 2>&1 | grep -E "\[release\]" || { say "=== RELEASE FAILED: the bowl arm may still be clamped (bus/power?). State file kept"; return 1; }; rm -f /tmp/grip_arm_state.json; $G raise 60 --yes --no-snap 2>&1 | grep -E "\[raise\] done" | cut -c1-80; }; }
 server_up() {   # one long-lived server (ZED + SAM always; the RealSense is released / re-taken with /rs, no restart)
   curl -s -m 20 "localhost:8765/rs?on=1" | grep -q '"realsense": true' && { say "perception server up (both cameras)"; return 0; }
@@ -61,6 +61,14 @@ run stilt $HIGH --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP -
 snap side_full_high
 run stilt $LOW --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT
 snap side_full_low
+# PLACE=x,y (spoon-arm frame, m; PLACE=1 = the good run 141234, 0.394,-0.026): ReKep wheel_place moves the held bowl
+# there, closed-loop on the two-camera rim centre (Nov 30). PLACEOPT for --place-tilt / --place-az / --place-max.
+if [ -n "$PLACE" ]; then
+  [ "$PLACE" = 1 ] && PLACE=0.394,-0.026
+  say "4b. ReKep place: bowl to ${PLACE} (spoon frame), camera closed-loop"
+  run place --yes --rekep-plan $PLAN --lift-speed ${PLACE_SPEED:-0.3} --place-xy ${PLACE/,/ } --no-snap $ROLLOPT $PLACEOPT
+  snap side_full_placed
+fi
 
 if [ -n "$NOSCOOP" ]; then say "5. skipped (NOSCOOP: bowl arm only)"; else
 say "5. bowl state (two cameras) + near-edge parameterized scoop x$N: ONE program (observe, pile aim, candidates, scoop)"

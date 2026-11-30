@@ -397,6 +397,23 @@ def _px(obs):
     return px, K, T
 
 
+def tag_mask(rgb):
+    """Pixels of any AprilTag (36h11) in the image, grown by half a tag side (the clear tape around it). Rohan stuck a
+    tag in the bowl (Nov 30): to SAM's texture score it looks more like beans than the beans do."""
+    import cv2
+    A = cv2.aruco
+    g = cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2GRAY)
+    det = A.ArucoDetector(A.getPredefinedDictionary(A.DICT_APRILTAG_36h11), A.DetectorParameters())
+    M = np.zeros(g.shape, np.uint8); found = []
+    for s in (1, 2):
+        c, ids, _ = det.detectMarkers(cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC) if s > 1 else g)
+        for cc, i in zip(c, [] if ids is None else ids.ravel()):
+            q = cc[0]/s; side = float(np.mean(np.linalg.norm(q - np.roll(q, 1, 0), axis=1)))
+            ctr = q.mean(0); qq = ctr + (q - ctr)*2.                 # grown by half a side all round
+            cv2.fillPoly(M, [np.round(qq).astype(np.int32)], 1); found.append(int(i))
+    return M.astype(bool), sorted(set(found))
+
+
 def pile(obs, out, tb):
     """The beans from SAM (perception server /segment on this observation, prompted on a grid over the bowl), as 3-D
     points in the spoon-arm frame. (points, centre, mask) or (None, None, None)."""
@@ -416,12 +433,15 @@ def pile(obs, out, tb):
         # prompts on a 12 px grid over the rim's image; keep masks that are 90 % inside the rim AND below the rim plane in
         # 3-D (bowl frame). Nov 29: the beans 0.93-1.0 on both; the wheel behind the bowl 0.4-0.66 below; floor ~0 inside
         best, best_h = None, 40.     # below 40 = bare bowl (11-24), not beans (58-75)
+        TAG, tag_ids = tag_mask(obs['rgb'])
+        if tag_ids:
+            print(f'[pile] AprilTag(s) {tag_ids} in view: masks on them are not beans', flush=True)
         gv, gu = np.mgrid[0:H_:12, 0:W_:12]; sel = E[gv, gu]
         for pu, pv in zip(gu[sel], gv[sel]):
             with urllib.request.urlopen(f'http://127.0.0.1:8765/segment?npz={out/"obs.npz"}&u={pu}&v={pv}', timeout=30) as r:
                 ms_ = np.load(json.loads(r.read())['masks'])
             for m_ in ms_:
-                if not 150 < m_.sum() < 6000:
+                if not 150 < m_.sum() < 6000 or (m_ & TAG).sum() > .2*m_.sum():
                     continue
                 v3, u3 = np.nonzero(m_ & (D > 0)); d3 = D[v3, u3]
                 if len(d3) < 100:
@@ -463,6 +483,7 @@ def colour_refs(obs, tb, mask):
     bowl = r < tb.rim_radius - .015
     if mask is not None:
         bowl &= ~mask[vv, uu]
+    bowl &= ~tag_mask(obs['rgb'])[0][vv, uu]
     table = (r > tb.rim_radius + .03) & (r < tb.rim_radius + .08) & (np.abs(Q[:, 2] - tb.tz) < .015)
     if bowl.sum() < 100 or table.sum() < 100:
         print(f'[key] no colour references (bowl {int(bowl.sum())}, table {int(table.sum())} px)', flush=True); return None
@@ -768,8 +789,10 @@ def main():
                 with urllib.request.urlopen(f'http://127.0.0.1:8765/segment?npz={npz}&u={u_}&v={v_}', timeout=30) as r_:
                     res_ = json.loads(r_.read())
                 m_ = np.load(res_['masks']); k_ = int(np.argmax(res_['scores']))
-                c_ = lab[m_[k_].ravel()].mean(0)
-                db, dt_ = np.linalg.norm(c_ - refs['bowl']), np.linalg.norm(c_ - refs['table'])
+                # colour only (Lab a, b): the wrist camera and the RealSense expose differently (lightness 137 vs 75 on
+                # the same red, Nov 30 17:14), and the median so a sticker or glare inside the bowl mask can't pull it
+                c_ = np.median(lab[m_[k_].ravel()], 0)
+                db, dt_ = np.linalg.norm((c_ - refs['bowl'])[1:]), np.linalg.norm((c_ - refs['table'])[1:])
                 out_.append(dict(px=[u_, v_], bowl=round(float(db), 1), table=round(float(dt_), 1), side='bowl' if db < dt_ else 'table'))
             rec['wrist_check'] = out_
             print(f'[key] wrist check at the hover: ' + ', '.join(f"{c['side']} (colour distance bowl {c['bowl']}, table {c['table']})" for c in out_), flush=True)
