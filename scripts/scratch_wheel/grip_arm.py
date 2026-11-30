@@ -77,6 +77,8 @@ ap.add_argument('--hold-current', type=int, default=500, help='gripper Protectio
 ap.add_argument('--hold-protect', type=int, default=60, help='gripper Protective/Overload torque %% during the hold (LeRobot: 20/25)')
 ap.add_argument('--jaw-max-temp', type=int, default=55, help='relax the hold if the gripper gets hotter (C)')
 ap.add_argument('--speed', type=float, default=.2)
+ap.add_argument('--down-speed', type=float, default=.06, help='grip: descent peak joint speed (rad/s) down to the last --down-slow-mm')
+ap.add_argument('--down-slow-mm', type=float, default=15., help='grip: the last this-many mm of the descent (TCP to the grasp point) at .06 rad/s')
 ap.add_argument('--lift-speed', type=float, default=.06)
 ap.add_argument('--place-xy', type=float, nargs=2, default=[.394, -.026], help='place: bowl rim centre target, SPOON-arm frame (m); default = good run 141234')
 ap.add_argument('--place-tilt', type=float, default=None, help='place: bowl tilt vs the table at the target (deg, camera metric); default = keep the measured tilt')
@@ -405,8 +407,20 @@ try:
         print('[hover] above the tyre top; jaw ->', round(io.jaw_to(a.open_pct, seconds=.8), 1), '%', flush=True)
         STATE.write_text(json.dumps(dict(deg=0., tcp=p['tcp'].tolist(), stage='hover')))
         if a.mode == 'grip':
-            io.follow(p['down'], .06, jaw_open, tracking_tol=.12)
-            print('[grip] down; clamping', flush=True)
+            t_dn = time.monotonic()
+            down = np.atleast_2d(np.asarray(p['down'], float))[:, :5]
+            if a.down_speed > .06:          # fast through free air, the last down_slow_mm at the old .06 onto the tyre
+                kin_ = BA.TCPKinematics(BA.arm_kinematics(I4, []), p['tcp'])
+                tip_ = lambda q: kin_.T_base_gripper(np.r_[q, jaw_open])[:3, 3]
+                dist = np.array([np.linalg.norm(tip_(q) - tip_(down[-1])) for q in down])
+                k = int(np.argmax(dist < a.down_slow_mm/1e3))          # first pose inside the slow zone
+                if k > 0:
+                    io.follow(down[:k], a.down_speed, jaw_open, tracking_tol=.12)
+                    print(f'[grip] fast down at {a.down_speed:.2f} rad/s to {dist[k - 1]*1e3:.0f} mm from the grasp: '
+                          f'{time.monotonic() - t_dn:.1f} s', flush=True)
+                down = down[k:]
+            io.follow(down, .06, jaw_open, tracking_tol=.12)
+            print(f'[grip] down; clamping (descent {time.monotonic() - t_dn:.1f} s)', flush=True)
             pct = io.jaw_to(0, torque_limit=a.grip_torque, seconds=1.5)
             print(f'[grip] jaw at {pct:.1f} % after clamping ({"something between the jaws" if pct > 5 else "NOTHING GRIPPED?"})', flush=True)
             p0, prot0 = None, None

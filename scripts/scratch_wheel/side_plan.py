@@ -28,6 +28,7 @@ ap.add_argument('--rim-above-mm', type=float, default=-7., help='bowl rim top re
 ap.add_argument('--open-pct', type=float, default=60.)
 ap.add_argument('--sign', type=int, choices=(1, -1), help='+1: fixed jaw over the bowl (wrist camera on top), -1: moving jaw over the bowl; default: try both')
 ap.add_argument('--grasp-roll', type=float, default=None, help='wrist roll at the grasp (model deg) instead of the planned one, e.g. -87.5: the jaws as square to the wheel as the roll range allows (Rohan, Nov 28; the planner keeps --joint-margin from the limit)')
+ap.add_argument('--roll-at-hover', action=argparse.BooleanOptionalAction, default=True, help='with --grasp-roll: put that roll on the hover and the whole descent (turned during the fast route to the hover), not as a roll-only last step at the tyre (Rohan, Nov 30: that slow roll at the bottom cost ~9 s)')
 ap.add_argument('--pinch-height-mm', type=float, default=75., help='with --model-up-mm: the REAL height of the pinch over the table (rim 65 + ~10), for the foot keypoint')
 ap.add_argument('--model-up-mm', type=float, default=0., help='the arm model reads this much HIGHER than the cameras at the wheel (measured on camera at the hover, Nov 28: ~19-26 mm): the wheel and bowl are raised by it in the plan (the table stays: the arm base sits on it)')
 ap.add_argument('--obstacles', action=argparse.BooleanOptionalAction, default=False, help='model the bowl (cylinder to its rim) and the wheel as keep-outs. Off by default: their position is only known to ~5 mm, the camera check at the hover decides')
@@ -93,7 +94,26 @@ print(f'[side] {"OK" if ok else "NOT OK"}; total {time.time() - t0:.1f} s')
 L = lambda x: np.asarray(x, float)[..., :5].tolist()
 good = [s for s in st if s['ok']]
 q_g, kp, path_in = np.asarray(c['q_grasp'], float).copy(), c['keypoints'].copy(), list(L(c['path_in']))
-if a.grasp_roll is not None:
+q_h = np.asarray(c['q_hover'], float).copy()
+if a.grasp_roll is not None and a.roll_at_hover:
+    # the roll is turned on the way to the hover (fast route, free air); the descent keeps it. The roll axis is ~the
+    # claw axis, so the TCP moves only by its small offset from it: reported, and the plan refused past 4 mm
+    r_ = np.deg2rad(a.grasp_roll)
+    tcp_ = lambda q: A.kin.T_base_gripper(np.r_[np.asarray(q, float)[:5], A.jaw_open])[:3, 3]
+    old = [q_h] + [np.asarray(q, float) for q in path_in]
+    new = [np.r_[q[:4], r_] for q in old]
+    shift = max(np.linalg.norm(tcp_(n_) - tcp_(o_)) for n_, o_ in zip(new, old))
+    cl = min(clear(q) for q in new)
+    q_g[4] = r_; q_h = new[0]; path_in = [L(q) for q in new[1:]] + [L(q_g)]
+    try:
+        route = list(real.route(clear, q0[:5], q_h, A.lim, .015))
+    except ValueError as e:
+        route = None
+        print('[route] (roll at the hover)', e)
+    ok = bool(ok and route is not None and shift < .004 and cl > .01)
+    print(f'[side] roll {a.grasp_roll:.1f} deg at the hover (was {np.degrees(c["q_hover"][4]):.1f}): TCP shifted <= {shift*1e3:.1f} mm '
+          f'off the planned approach, clearance >= {cl*1e3:.0f} mm, route {"none" if route is None else len(route)} points -> {"OK" if ok else "NOT OK"}')
+elif a.grasp_roll is not None:
     q_g[4] = np.deg2rad(a.grasp_roll)
     path_in.append(L(q_g))
 Tg = A.kin.T_base_gripper(np.r_[q_g, A.jaw_open])
@@ -101,7 +121,7 @@ kp = WS.keypoints(g, Tg, k0=Tg[:3, 3])
 if a.model_up_mm:                                   # the foot is on the REAL table, pinch_height below the real pinch
     kp[2] = kp[6] = g.foot + (g.h(Tg[:3, 3]) - a.pinch_height_mm/1e3)*g.up
 Path(a.out).write_text(json.dumps(dict(
-    ok=ok, side=True, wheel_json=a.wheel_json, wheel=W, geom=geom, q_start=L(q0), q_hover=L(c['q_hover']), q_grasp=L(q_g),
+    ok=ok, side=True, wheel_json=a.wheel_json, wheel=W, geom=geom, q_start=L(q0), q_hover=L(q_h), q_grasp=L(q_g),
     path_down=path_in, route_to_hover=None if route is None else L(np.array(route)), sign=c['sign'],
     inner_jaw=c['inner_jaw'], theta=a.theta, reached=c['reached'], thetas=[s['theta'] for s in good],
     q_tilts=[L(s['q']) for s in good], tilt_paths=[L(s['path']) for s in good],

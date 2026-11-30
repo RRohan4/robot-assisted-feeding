@@ -19,7 +19,7 @@ LIFT=${LIFT:-0.8}; STEP=${STEP:-25}
 export DISPLAY=:1 XAUTHORITY=/run/user/$(id -u)/gdm/Xauthority MUJOCO_GL=egl
 PY=.venv/bin/python; G="timeout 300 $PY scripts/scratch_wheel/grip_arm.py"; PLAN=/tmp/side_live.json
 T0=$(date +%s); say() { echo "[$(( $(date +%s) - T0 ))s] $*"; }
-run() { say "--- $*"; $G "$@" --jaw-max-temp 60 2>&1 | grep -E "\[(rekep|stilt|place|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
+run() { say "--- $*"; $G "$@" --jaw-max-temp 60 2>&1 | grep --line-buffered -E "\[(rekep|stilt|place|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
 bail() { tmux kill-session -t hwatch 2>/dev/null; [ -f /tmp/grip_arm_state.json ] && { $G stilt 5 --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT --jaw-max-temp 62 2>&1 | grep -E "\[stilt\] done"; $G release --yes --no-snap 2>&1 | grep -E "\[release\]" || { say "=== RELEASE FAILED: the bowl arm may still be clamped (bus/power?). State file kept"; return 1; }; rm -f /tmp/grip_arm_state.json; $G raise 60 --yes --no-snap 2>&1 | grep -E "\[raise\] done" | cut -c1-80; }; }
 server_up() {   # one long-lived server (ZED + SAM always; the RealSense is released / re-taken with /rs, no restart)
   curl -s -m 20 "localhost:8765/rs?on=1" | grep -q '"realsense": true' && { say "perception server up (both cameras)"; return 0; }
@@ -49,10 +49,13 @@ BLOC=$(echo "$LOC" | sed -nE 's/.*bowl centre \(([-0-9.]+), \+?([-0-9.]+)\).*/\1
 
 say "3. ReKep side plan + grip"
 run settle --yes --no-snap      # range nudge BEFORE planning: a folded elbow rests past its max (recovery move, not ReKep)
-$PY scripts/scratch_wheel/side_plan.py --model-up-mm $MODEL_UP --sign 1 --grasp-roll -87.5 --theta $HIGH $PLANOPT --out $PLAN 2>&1 | grep -E "^\[side\] (grasp sign|OK|NOT|grasp q)|^\[route\]" | cut -c1-260
+$PY scripts/scratch_wheel/side_plan.py --model-up-mm $MODEL_UP --sign 1 --grasp-roll -87.5 --theta $HIGH $PLANOPT --out $PLAN 2>&1 | grep -E "^\[side\] (grasp sign|OK|NOT|grasp q|roll)|^\[route\]" | cut -c1-260
 $PY -c "import json,sys; sys.exit(0 if json.load(open('$PLAN'))['ok'] else 1)" || { say "=== side plan not OK"; exit 7; }
-run grip --yes --rekep-plan $PLAN --speed .3 ${GRIPOPT:---hold-protect 35 --hold-delta 30} --no-snap
+run grip --yes --rekep-plan $PLAN --speed .3 --down-speed ${DOWN_SPEED:-0.15} ${GRIPOPT:---hold-protect 35 --hold-delta 30} --no-snap
 $PY -c "import json,sys; s=json.load(open('/tmp/grip_arm_state.json')); sys.exit(0 if s.get('jaw_pct',0) > 5 else 1)" || { say "=== nothing gripped"; bail; exit 4; }
+if [ -n "$GRIPONLY" ]; then   # grip timing test: let go and raise right after the grab (no tilt, no scoop)
+  say "GRIPONLY: release + raise"; $G release --yes --no-snap 2>&1 | grep -E "\[release\]"; rm -f /tmp/grip_arm_state.json
+  $G raise 60 --yes --no-snap 2>&1 | grep -E "\[raise\] done" | cut -c1-80; say "=== done (GRIPONLY)"; exit 0; fi
 tmux kill-session -t hwatch 2>/dev/null
 tmux new -d -s hwatch "cd ${FEEDING_ROOT:-~/feeding} && $PY scripts/scratch_wheel/hold_watch.py --max 60 --every 3 > /tmp/hold_watch.log 2>&1"
 
