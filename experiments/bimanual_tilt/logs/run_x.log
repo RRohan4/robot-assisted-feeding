@@ -1,0 +1,234 @@
+== settle 11:27:11
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+settled 300 worlds in 30 s; vmax median 0.0030 max 0.0456; left bowl 0 beans; finite True
+settled 300 (state, scene) pairs; vmax median 0.0030, max 0.0456; beans lost 0
+gap check flat: median bean-to-inner-surface gap 4.0 mm
+gap check away15: median bean-to-inner-surface gap 4.1 mm
+gap check away20: median bean-to-inner-surface gap 4.2 mm
+gap check away25: median bean-to-inner-surface gap 4.3 mm
+gap check away30: median bean-to-inner-surface gap 4.4 mm
+gap check away35: median bean-to-inner-surface gap 4.6 mm
+gap check awayJ15: median bean-to-inner-surface gap 4.0 mm
+gap check awayJ20: median bean-to-inner-surface gap 4.1 mm
+gap check towardJ15: median bean-to-inner-surface gap 4.0 mm
+gap check towardJ20: median bean-to-inner-surface gap 4.1 mm
+gap check sidepJ15: median bean-to-inner-surface gap 4.0 mm
+gap check sidepJ20: median bean-to-inner-surface gap 4.1 mm
+== rc 0 11:30:40
+== render 11:30:40
+rendered 300 heightmaps
+== rc 0 11:31:54
+== lib 11:31:54
+[11:32] lib flat: 134/221 feasible (54 s)
+[11:33] lib away15: 78/221 feasible (42 s)
+[11:34] lib away20: 52/221 feasible (38 s)
+[11:34] lib away25: 30/221 feasible (35 s)
+[11:35] lib away30: 20/221 feasible (35 s)
+[11:35] lib away35: 19/221 feasible (36 s)
+[11:36] lib towardJ15: 121/221 feasible (54 s)
+[11:38] lib towardJ20: 113/221 feasible (76 s)
+[11:38] lib sidepJ15: 95/221 feasible (46 s)
+[11:39] lib sidepJ20: 78/221 feasible (43 s)
+== rc 0 11:39:34
+== single 11:39:34
+normal-scoop plans: 99/3600 (103 s)
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 192 s; grams 0.19
+[11:46] single 320/630
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 310 worlds, 11.7 s sim in 157 s; grams 0.30
+[11:49] single 630/630
+SINGLE_DONE
+== rc 0 11:49:31
+== seq 11:49:31
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 179 s; grams 0.25
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 183 s; grams 0.25
+[11:58] seq round 0 (505 s): default/flat 1.52 g, left 2236; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.63 g, left 2271; pool/away15 0.19 g, left 2297; pool/away25 0.00 g, left 2311
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 184 s; grams 0.16
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 101 s; grams 0.21
+[12:05] seq round 1 (418 s): default/flat 1.35 g, left 2171; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.47 g, left 2239; pool/away15 0.15 g, left 2277; pool/away25 0.00 g, left 2311
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 210 s; grams 0.14
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 200 s; grams 0.26
+[12:14] seq round 2 (541 s): default/flat 1.14 g, left 2114; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.52 g, left 2210; pool/away15 0.57 g, left 2228; pool/away25 0.03 g, left 2307
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 112 s; grams 0.15
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 124 s; grams 0.22
+[12:20] seq round 3 (365 s): default/flat 1.14 g, left 2058; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.54 g, left 2180; pool/away15 0.32 g, left 2176; pool/away25 0.03 g, left 2302
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 215 s; grams 0.13
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 204 s; grams 0.25
+[12:29] seq round 4 (546 s): default/flat 1.03 g, left 2006; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.56 g, left 2151; pool/away15 0.50 g, left 2107; pool/away25 0.04 g, left 2297
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 143 s; grams 0.11
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 200 s; grams 0.23
+[12:37] seq round 5 (503 s): default/flat 0.96 g, left 1959; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.54 g, left 2121; pool/away15 0.53 g, left 2049; pool/away25 0.10 g, left 2285
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 219 s; grams 0.11
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 105 s; grams 0.23
+[12:45] seq round 6 (453 s): default/flat 1.06 g, left 1908; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.47 g, left 2095; pool/away15 0.39 g, left 1993; pool/away25 0.17 g, left 2274
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 219 s; grams 0.10
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 199 s; grams 0.22
+[12:54] seq round 7 (541 s): default/flat 0.73 g, left 1873; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.53 g, left 2065; pool/away15 0.48 g, left 1934; pool/away25 0.06 g, left 2270
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 144 s; grams 0.11
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 101 s; grams 0.26
+[13:00] seq round 8 (374 s): default/flat 0.89 g, left 1828; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.54 g, left 2038; pool/away15 0.65 g, left 1872; pool/away25 0.10 g, left 2263
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 224 s; grams 0.11
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 280 worlds, 11.6 s sim in 206 s; grams 0.23
+[13:09] seq round 9 (553 s): default/flat 0.88 g, left 1785; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; pool/flat 0.58 g, left 2010; pool/away15 0.48 g, left 1813; pool/away25 0.10 g, left 2256
+SEQ_DONE
+== rc 0 13:09:45
+ALL_DONE 13:09:45

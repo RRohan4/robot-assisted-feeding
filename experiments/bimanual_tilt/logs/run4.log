@@ -1,0 +1,138 @@
+== search 18:04:54
+gpu: 7 worlds, 8.0 s sim in 13 s; grams 0.05
+[18:09] toward20 A: 8 cands, best 0.05 (rule 0.00/0.00) (243 s)
+gpu: 36 worlds, 8.7 s sim in 20 s; grams 0.07
+[18:13] toward20 CEM 0: best 0.27 (452 s)
+gpu: 162 worlds, 8.9 s sim in 46 s; grams 0.08
+[18:17] toward20 CEM 1: best 0.63 (678 s)
+gpu: 108 worlds, 8.9 s sim in 35 s; grams 0.25
+[18:18] toward20 DONE: confirmed best 0.20 g (spill 0.00), flick False, pull False, frac press 0.11428571428571428, F 8.850000381469727/26.290000915527344 (12 min)
+gpu: 49 worlds, 10.1 s sim in 26 s; grams 0.05
+[18:22] toward15 A: 13 cands, best 0.13 (rule 0.00/0.00) (260 s)
+gpu: 93 worlds, 10.3 s sim in 36 s; grams 0.09
+[18:26] toward15 CEM 0: best 0.37 (530 s)
+gpu: 244 worlds, 11.0 s sim in 73 s; grams 0.19
+[18:30] toward15 CEM 1: best 0.56 (732 s)
+gpu: 189 worlds, 10.1 s sim in 53 s; grams 0.21
+[18:31] toward15 DONE: confirmed best 0.31 g (spill 0.00), flick False, pull True, frac press 0.5543478260869564, F 10.429999828338623/20.770000457763672 (14 min)
+gpu: 8 worlds, 7.1 s sim in 11 s; grams 0.00
+[18:35] toward25 A: 8 cands, best 0.00 (rule 0.00/0.00) (236 s)
+[18:38] toward25 CEM 0: best 0.00 (417 s)
+gpu: 7 worlds, 7.6 s sim in 12 s; grams 0.00
+[18:41] toward25 CEM 1: best 0.00 (613 s)
+gpu: 146 worlds, 8.7 s sim in 41 s; grams 0.00
+[18:42] toward25 DONE: confirmed best 0.00 g (spill 0.00), flick True, pull True, frac press 1.0, F 4.8399999141693115/18.270000457763672 (11 min)
+gpu: 263 worlds, 11.4 s sim in 83 s; grams 0.01
+[18:47] sidem20 A: 38 cands, best 0.21 (rule 0.00/0.00) (274 s)
+gpu: 247 worlds, 10.4 s sim in 73 s; grams 0.01
+[18:50] sidem20 CEM 0: best 0.21 (434 s)
+gpu: 248 worlds, 11.1 s sim in 77 s; grams 0.03
+[18:53] sidem20 CEM 1: best 0.44 (608 s)
+gpu: 215 worlds, 8.7 s sim in 55 s; grams 0.26
+[18:54] sidem20 DONE: confirmed best 0.36 g (spill 0.02), flick False, pull False, frac press 0.12280701754385964, F 7.760000228881836/10.359999656677246 (12 min)
+gpu: 297 worlds, 9.0 s sim in 71 s; grams 0.01
+[18:58] sidep20 A: 41 cands, best 0.14 (rule 0.00/0.00) (269 s)
+gpu: 249 worlds, 8.5 s sim in 58 s; grams 0.00
+[19:01] sidep20 CEM 0: best 0.14 (411 s)
+gpu: 248 worlds, 10.9 s sim in 73 s; grams 0.00
+[19:03] sidep20 CEM 1: best 0.14 (566 s)
+gpu: 248 worlds, 7.9 s sim in 51 s; grams 0.01
+[19:05] sidep20 DONE: confirmed best 0.00 g (spill 0.00), flick False, pull False, frac press 0.0, F 0.0/0.0 (11 min)
+gpu: 257 worlds, 11.5 s sim in 71 s; grams 0.05
+[19:09] flat A: 37 cands, best 0.96 (rule 0.00/0.00) (269 s)
+gpu: 249 worlds, 10.3 s sim in 63 s; grams 0.11
+[19:12] flat CEM 0: best 0.96 (431 s)
+gpu: 254 worlds, 9.6 s sim in 62 s; grams 0.30
+[19:15] flat CEM 1: best 0.96 (601 s)
+gpu: 200 worlds, 9.6 s sim in 50 s; grams 0.55
+[19:16] flat DONE: confirmed best 0.77 g (spill 0.02), flick False, pull False, frac press 0.9333333333333332, F 10.825000286102295/11.869999885559082 (11 min)
+gpu: 123 worlds, 9.9 s sim in 40 s; grams 0.08
+[19:20] toward10 A: 22 cands, best 0.49 (rule 0.00/0.00) (265 s)
+gpu: 229 worlds, 9.7 s sim in 58 s; grams 0.05
+[19:23] toward10 CEM 0: best 0.49 (444 s)
+gpu: 249 worlds, 10.0 s sim in 65 s; grams 0.14
+[19:26] toward10 CEM 1: best 0.76 (613 s)
+gpu: 143 worlds, 9.9 s sim in 41 s; grams 0.42
+[19:27] toward10 DONE: confirmed best 0.52 g (spill 0.01), flick False, pull True, frac press 0.44057971014492736, F 6.509999990463257/18.93000030517578 (11 min)
+gpu: 286 worlds, 9.7 s sim in 70 s; grams 0.02
+[19:32] sidem15 A: 40 cands, best 0.41 (rule 0.00/0.00) (273 s)
+gpu: 250 worlds, 10.0 s sim in 67 s; grams 0.05
+[19:35] sidem15 CEM 0: best 0.64 (436 s)
+gpu: 256 worlds, 9.7 s sim in 69 s; grams 0.11
+[19:38] sidem15 CEM 1: best 0.64 (612 s)
+gpu: 200 worlds, 9.6 s sim in 52 s; grams 0.22
+[19:39] sidem15 DONE: confirmed best 0.36 g (spill 0.03), flick False, pull False, frac press 0.01888888888888889, F 1.4500000476837158/8.8100004196167 (12 min)
+gpu: 303 worlds, 9.8 s sim in 74 s; grams 0.01
+[19:43] sidep15 A: 43 cands, best 0.21 (rule 0.00/0.00) (263 s)
+gpu: 251 worlds, 8.8 s sim in 59 s; grams 0.02
+[19:46] sidep15 CEM 0: best 0.47 (406 s)
+gpu: 248 worlds, 9.5 s sim in 63 s; grams 0.09
+[19:48] sidep15 CEM 1: best 0.47 (567 s)
+gpu: 150 worlds, 9.1 s sim in 42 s; grams 0.22
+[19:49] sidep15 DONE: confirmed best 0.25 g (spill 0.00), flick False, pull False, frac press 0.016666666666666666, F 1.4049999713897705/10.680000305175781 (11 min)
+gpu: 264 worlds, 8.8 s sim in 70 s; grams 0.00
+[19:54] sidem25 A: 38 cands, best 0.07 (rule 0.00/0.00) (248 s)
+gpu: 250 worlds, 8.7 s sim in 66 s; grams 0.00
+[19:56] sidem25 CEM 0: best 0.07 (391 s)
+gpu: 250 worlds, 8.8 s sim in 67 s; grams 0.00
+[19:58] sidem25 CEM 1: best 0.07 (535 s)
+gpu: 200 worlds, 7.5 s sim in 45 s; grams 0.00
+[19:59] sidem25 DONE: confirmed best 0.00 g (spill 0.00), flick False, pull False, frac press 0.0, F 0.0/0.0 (10 min)
+gpu: 278 worlds, 9.4 s sim in 76 s; grams 0.00
+[20:04] sidep25 A: 39 cands, best 0.11 (rule 0.00/0.00) (256 s)
+gpu: 251 worlds, 10.5 s sim in 78 s; grams 0.02
+[20:06] sidep25 CEM 0: best 0.45 (407 s)
+gpu: 255 worlds, 8.7 s sim in 66 s; grams 0.01
+[20:09] sidep25 CEM 1: best 0.45 (551 s)
+gpu: 150 worlds, 7.6 s sim in 38 s; grams 0.11
+[20:10] sidep25 DONE: confirmed best 0.21 g (spill 0.01), flick False, pull False, frac press 0.023157894736842103, F 5.770000219345093/8.670000076293945 (10 min)
+SEARCH_DONE
+== rc 0 20:10:04
+== jig 20:10:04
+gpu: 44 worlds, 8.1 s sim in 20 s; grams 0.59
+[20:11] towardJ10: 0.52 g with the toward10 best (that state: 0.52)
+gpu: 48 worlds, 10.1 s sim in 25 s; grams 0.14
+[20:12] towardJ15: 0.14 g with the toward15 best (that state: 0.31)
+gpu: 16 worlds, 8.8 s sim in 18 s; grams 0.02
+[20:12] towardJ20: 0.01 g with the toward20 best (that state: 0.20)
+gpu: 50 worlds, 7.2 s sim in 19 s; grams 0.00
+[20:13] towardJ25: 0.00 g with the toward25 best (that state: 0.00)
+gpu: 50 worlds, 9.4 s sim in 25 s; grams 0.19
+[20:13] sidemJ15: 0.19 g with the sidem15 best (that state: 0.36)
+gpu: 28 worlds, 7.1 s sim in 17 s; grams 0.50
+[20:14] sidemJ20: 0.28 g with the sidem20 best (that state: 0.36)
+gpu: 50 worlds, 7.3 s sim in 19 s; grams 0.00
+[20:14] sidemJ25: 0.00 g with the sidem25 best (that state: 0.00)
+gpu: 50 worlds, 8.3 s sim in 22 s; grams 0.34
+[20:15] sidepJ15: 0.34 g with the sidep15 best (that state: 0.25)
+gpu: 49 worlds, 7.3 s sim in 19 s; grams 0.00
+[20:15] sidepJ20: 0.00 g with the sidep20 best (that state: 0.00)
+gpu: 50 worlds, 7.6 s sim in 21 s; grams 0.29
+[20:16] sidepJ25: 0.29 g with the sidep25 best (that state: 0.21)
+JIG_DONE
+== rc 0 20:16:27
+== seq 20:16:27
+gpu: 320 worlds, 10.1 s sim in 82 s; grams 0.26
+gpu: 29 worlds, 7.3 s sim in 17 s; grams 0.20
+[20:21] seq4 round 0 (230 s): flat 0.70 g; toward10 0.59 g; toward15 0.28 g; toward20 0.21 g; toward25 0.00 g; sidem15 0.39 g; sidem20 0.32 g; sidem25 0.00 g; sidep15 0.32 g; sidep20 0.00 g; sidep25 0.19 g; towardJ15 0.22 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.31 g; sidepJ20 0.00 g
+gpu: 300 worlds, 10.1 s sim in 82 s; grams 0.11
+[20:24] seq4 round 1 (193 s): flat 0.28 g; toward10 0.16 g; toward15 0.06 g; toward20 0.00 g; toward25 0.06 g; sidem15 0.19 g; sidem20 0.07 g; sidem25 0.00 g; sidep15 0.10 g; sidep20 0.00 g; sidep25 0.24 g; towardJ15 0.02 g; towardJ20 0.00 g; towardJ25 0.09 g; sidemJ20 0.01 g; sidepJ20 0.00 g
+gpu: 284 worlds, 10.1 s sim in 80 s; grams 0.09
+[20:27] seq4 round 2 (188 s): flat 0.45 g; toward10 0.02 g; toward15 0.05 g; toward20 0.00 g; toward25 0.06 g; sidem15 0.11 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.13 g; sidep20 0.00 g; sidep25 0.16 g; towardJ15 0.03 g; towardJ20 0.00 g; towardJ25 0.06 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 269 worlds, 10.0 s sim in 76 s; grams 0.06
+[20:30] seq4 round 3 (186 s): flat 0.22 g; toward10 0.00 g; toward15 0.02 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.07 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.13 g; sidep20 0.00 g; sidep25 0.20 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 258 worlds, 9.9 s sim in 73 s; grams 0.07
+[20:33] seq4 round 4 (183 s): flat 0.26 g; toward10 0.00 g; toward15 0.00 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.20 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.13 g; sidep20 0.00 g; sidep25 0.16 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 255 worlds, 9.9 s sim in 74 s; grams 0.06
+[20:36] seq4 round 5 (179 s): flat 0.25 g; toward10 0.00 g; toward15 0.00 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.08 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.13 g; sidep20 0.00 g; sidep25 0.17 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 253 worlds, 9.8 s sim in 73 s; grams 0.06
+[20:39] seq4 round 6 (171 s): flat 0.21 g; toward10 0.00 g; toward15 0.00 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.00 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.16 g; sidep20 0.00 g; sidep25 0.25 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 252 worlds, 9.8 s sim in 73 s; grams 0.06
+[20:42] seq4 round 7 (173 s): flat 0.14 g; toward10 0.00 g; toward15 0.02 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.09 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.22 g; sidep20 0.00 g; sidep25 0.18 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 251 worlds, 9.8 s sim in 73 s; grams 0.05
+[20:45] seq4 round 8 (173 s): flat 0.22 g; toward10 0.00 g; toward15 0.00 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.10 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.08 g; sidep20 0.00 g; sidep25 0.15 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+gpu: 250 worlds, 9.8 s sim in 72 s; grams 0.04
+[20:48] seq4 round 9 (173 s): flat 0.11 g; toward10 0.00 g; toward15 0.00 g; toward20 0.00 g; toward25 0.00 g; sidem15 0.02 g; sidem20 0.00 g; sidem25 0.00 g; sidep15 0.12 g; sidep20 0.00 g; sidep25 0.19 g; towardJ15 0.00 g; towardJ20 0.00 g; towardJ25 0.00 g; sidemJ20 0.00 g; sidepJ20 0.00 g
+SEQ4_DONE
+== rc 0 20:48:20
+ALL_DONE 20:48:20

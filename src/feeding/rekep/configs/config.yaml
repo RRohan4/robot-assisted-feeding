@@ -74,7 +74,7 @@ path_solver:
   weights: {collision: 0.5, path_length: 4.0, path: 200.0}
 
 env:
-  port: /dev/ttyACM0
+  port: /dev/serial/by-id/usb-1a86_USB_Single_Serial_5A7C121236-if00  # spoon arm on Macchiato; bowl arm is ...58FA082244-if00
   camera: {width: 640, height: 480, fps: 30, depth_frames: 10, depth_scale_correction: 1.0}  # raw depth; calibration depth checks read 0.97-1.01
   travel_speed: 0.55         # rad/s; 0.8 let large wrist-roll swings trip the 0.1 rad tracking bound
   contact_speed: 0.2         # rad/s for the grasp descent and lift
@@ -91,6 +91,6 @@ env:
   closed_jaw: -0.1
   gripper_torque_limit: 300
   grip_min_resistance: 0.04  # grasp check: jaw stopped at least this far (rad) open of its closed command
-  halfway_deg: [0., 0., 0., 0.]        # LeRobot calibration mid-range pose (motor degrees)
+  halfway_deg: [75., 0., 0., 0.]       # reset / observe pose (motor degrees); pan +75 (was 0): off the bowl-arm side AND out of the RealSense view of the bowl (+30 blocked it) (Nov 27)
   rest_deg: [9.9, -97.5, 96.4, 53.3]   # folded rest pose (motor degrees)
   near_rest_deg: 20.0       # --reset within this of rest (every joint): fold straight in, no lift

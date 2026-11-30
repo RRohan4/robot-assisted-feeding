@@ -1,0 +1,451 @@
+== scenes 10:57:31
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+settled 9 piles of 150 beans in 4 s; finite True
+near-empty scenes: 9, beans in bowl [np.int64(40), np.int64(40), np.int64(40), np.int64(80), np.int64(80), np.int64(80), np.int64(150), np.int64(150), np.int64(150)]
+== rc 0 10:57:44
+== settle 10:57:44
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+settled 320 worlds in 22 s; vmax median 0.0030 max 0.0840; left bowl 0 beans; finite True
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+settled 205 worlds in 18 s; vmax median 0.0041 max 0.1916; left bowl 0 beans; finite True
+settled 525 (state, scene) pairs; vmax median 0.0034, max 0.1916; beans lost 0
+gap check flat: median bean-to-inner-surface gap 4.0 mm
+gap check away5: median bean-to-inner-surface gap 4.0 mm
+gap check toward5: median bean-to-inner-surface gap 4.0 mm
+gap check sidep5: median bean-to-inner-surface gap 4.0 mm
+gap check sidem5: median bean-to-inner-surface gap 4.0 mm
+gap check away10: median bean-to-inner-surface gap 4.1 mm
+gap check toward10: median bean-to-inner-surface gap 4.0 mm
+gap check sidep10: median bean-to-inner-surface gap 4.1 mm
+gap check sidem10: median bean-to-inner-surface gap 4.1 mm
+gap check away15: median bean-to-inner-surface gap 4.1 mm
+gap check toward15: median bean-to-inner-surface gap 4.1 mm
+gap check sidep15: median bean-to-inner-surface gap 4.1 mm
+gap check sidem15: median bean-to-inner-surface gap 4.1 mm
+gap check away20: median bean-to-inner-surface gap 4.2 mm
+gap check toward20: median bean-to-inner-surface gap 4.2 mm
+gap check sidep20: median bean-to-inner-surface gap 4.2 mm
+gap check sidem20: median bean-to-inner-surface gap 4.2 mm
+gap check away25: median bean-to-inner-surface gap 4.3 mm
+gap check toward25: median bean-to-inner-surface gap 4.3 mm
+gap check sidep25: median bean-to-inner-surface gap 4.3 mm
+gap check sidem25: median bean-to-inner-surface gap 4.3 mm
+== rc 0 10:58:59
+== render 10:58:59
+rendered 525 heightmaps
+== rc 0 11:00:21
+== lib 11:00:21
+[11:01] lib flat: 132/221 feasible (39 s)
+[11:01] lib away5: 116/221 feasible (36 s)
+[11:02] lib toward5: 136/221 feasible (39 s)
+[11:02] lib sidep5: 124/221 feasible (37 s)
+[11:03] lib sidem5: 127/221 feasible (36 s)
+[11:04] lib away10: 94/221 feasible (32 s)
+[11:04] lib toward10: 130/221 feasible (36 s)
+[11:05] lib sidep10: 110/221 feasible (34 s)
+[11:05] lib sidem10: 105/221 feasible (33 s)
+[11:06] lib away15: 78/221 feasible (30 s)
+[11:06] lib toward15: 116/221 feasible (34 s)
+[11:07] lib sidep15: 95/221 feasible (32 s)
+[11:07] lib sidem15: 93/221 feasible (31 s)
+[11:08] lib away20: 52/221 feasible (26 s)
+[11:08] lib toward20: 111/221 feasible (33 s)
+[11:09] lib sidep20: 77/221 feasible (32 s)
+[11:09] lib sidem20: 79/221 feasible (31 s)
+[11:10] lib away25: 30/221 feasible (26 s)
+[11:10] lib toward25: 94/221 feasible (32 s)
+[11:11] lib sidep25: 59/221 feasible (28 s)
+[11:11] lib sidem25: 67/221 feasible (28 s)
+== rc 0 11:11:45
+== single 11:11:45
+normal-scoop plans: 461/6300 (164 s)
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.2 s sim in 90 s; grams 0.85
+[11:21] single 320/1190
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.4 s sim in 93 s; grams 0.66
+[11:23] single 640/1190
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.6 s sim in 103 s; grams 0.30
+[11:25] single 960/1190
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 230 worlds, 11.7 s sim in 81 s; grams 0.18
+[11:26] single 1190/1190
+SINGLE_DONE
+== rc 0 11:26:52
+== seq 11:26:52
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 94 s; grams 0.93
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.2 s sim in 97 s; grams 0.28
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.6 s sim in 98 s; grams 0.50
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 44 s; grams 0.51
+[11:36] seq round 0 (563 s): default/flat 1.49 g, left 2238; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.72 g, left 2277; default/sidep15 0.54 g, left 2286; pool/flat 0.51 g, left 2273; pool/away15 0.07 g, left 2300; pool/away25 0.00 g, left 2311; pool/toward15 0.40 g, left 2292; pool/sidep15 0.49 g, left 2284
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 94 s; grams 0.66
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.2 s sim in 105 s; grams 0.22
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 202 s; grams 0.52
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 92 s; grams 0.36
+[11:48] seq round 1 (737 s): default/flat 1.16 g, left 2182; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.31 g, left 2261; default/sidep15 0.36 g, left 2269; pool/flat 0.59 g, left 2237; pool/away15 0.16 g, left 2280; pool/away25 0.00 g, left 2311; pool/toward15 0.51 g, left 2266; pool/sidep15 0.29 g, left 2265
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 186 s; grams 0.55
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.2 s sim in 184 s; grams 0.23
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 138 s; grams 0.51
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 93 s; grams 0.35
+[12:02] seq round 2 (843 s): default/flat 1.33 g, left 2117; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.16 g, left 2253; default/sidep15 0.15 g, left 2262; pool/flat 0.52 g, left 2207; pool/away15 0.46 g, left 2232; pool/away25 0.03 g, left 2309; pool/toward15 0.52 g, left 2242; pool/sidep15 0.25 g, left 2247
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 148 s; grams 0.52
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.2 s sim in 208 s; grams 0.22
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 156 s; grams 0.47
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 47 s; grams 0.32
+[12:16] seq round 3 (796 s): default/flat 1.06 g, left 2065; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.11 g, left 2247; default/sidep15 0.15 g, left 2254; pool/flat 0.67 g, left 2174; pool/away15 0.46 g, left 2187; pool/away25 0.02 g, left 2305; pool/toward15 0.26 g, left 2229; pool/sidep15 0.45 g, left 2217
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 120 s; grams 0.44
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 186 s; grams 0.19
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 209 s; grams 0.51
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 70 s; grams 0.27
+[12:29] seq round 4 (816 s): default/flat 1.12 g, left 2010; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.03 g, left 2245; default/sidep15 0.11 g, left 2249; pool/flat 0.41 g, left 2153; pool/away15 0.48 g, left 2136; pool/away25 0.03 g, left 2295; pool/toward15 0.53 g, left 2202; pool/sidep15 0.41 g, left 2184
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 189 s; grams 0.40
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 145 s; grams 0.24
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 178 s; grams 0.52
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 83 s; grams 0.20
+[12:43] seq round 5 (829 s): default/flat 0.92 g, left 1966; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.07 g, left 2242; default/sidep15 0.02 g, left 2248; pool/flat 0.58 g, left 2124; pool/away15 0.51 g, left 2074; pool/away25 0.02 g, left 2292; pool/toward15 0.38 g, left 2183; pool/sidep15 0.49 g, left 2151
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 190 s; grams 0.38
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 206 s; grams 0.18
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 117 s; grams 0.48
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 75 s; grams 0.29
+[12:57] seq round 6 (823 s): default/flat 0.91 g, left 1922; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.10 g, left 2237; default/sidep15 0.11 g, left 2242; pool/flat 0.52 g, left 2098; pool/away15 0.71 g, left 2021; pool/away25 0.07 g, left 2285; pool/toward15 0.28 g, left 2170; pool/sidep15 0.57 g, left 2117
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 100 s; grams 0.36
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 217 s; grams 0.17
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 209 s; grams 0.46
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 45 s; grams 0.27
+[13:10] seq round 7 (802 s): default/flat 0.79 g, left 1883; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.04 g, left 2235; default/sidep15 0.04 g, left 2240; pool/flat 0.48 g, left 2075; pool/away15 0.79 g, left 1961; pool/away25 0.05 g, left 2279; pool/toward15 0.26 g, left 2157; pool/sidep15 0.21 g, left 2093
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 97 s; grams 0.35
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 106 s; grams 0.20
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 102 s; grams 0.42
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 46 s; grams 0.23
+[13:20] seq round 8 (567 s): default/flat 0.90 g, left 1840; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.00 g, left 2235; default/sidep15 0.02 g, left 2239; pool/flat 0.48 g, left 2051; pool/away15 0.55 g, left 1907; pool/away25 0.02 g, left 2274; pool/toward15 0.16 g, left 2148; pool/sidep15 0.27 g, left 2068
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.3 s sim in 97 s; grams 0.33
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.1 s sim in 105 s; grams 0.15
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 320 worlds, 11.5 s sim in 101 s; grams 0.43
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.0
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 3090 Ti" (24 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     /pub0/rohan/.cache/warp/1.19.0
+gpu: 90 worlds, 11.5 s sim in 45 s; grams 0.25
+[13:29] seq round 9 (564 s): default/flat 0.83 g, left 1799; default/away15 0.00 g, left 2311; default/away25 0.00 g, left 2311; default/toward15 0.00 g, left 2235; default/sidep15 0.02 g, left 2238; pool/flat 0.29 g, left 2036; pool/away15 0.44 g, left 1857; pool/away25 0.04 g, left 2272; pool/toward15 0.26 g, left 2136; pool/sidep15 0.50 g, left 2029
+SEQ_DONE
+== rc 0 13:29:29
+ALL_DONE 13:29:29

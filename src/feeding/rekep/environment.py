@@ -220,6 +220,7 @@ class ReKepSO101Env:
         lag_free_deg of its previous command, down to 0 at lag_stop_deg) and that lag (rad)."""
         previous = self.robot.last.copy()
         current = self.robot.command_joints(target, max_delta_rad=.1)
+        self.last_measured, self.last_error = current, previous[:5]-current[:5]   # per joint, for the scoop's monitors
         lag = np.max(np.abs(previous[:5]-current[:5]))
         free, stop = np.deg2rad(self.config['lag_free_deg']), np.deg2rad(self.config['lag_stop_deg'])
         return float(np.clip((stop-lag)/(stop-free), 0., 1.)), lag

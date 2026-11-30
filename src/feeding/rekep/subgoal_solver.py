@@ -47,7 +47,18 @@ class SubgoalSolver:
         debug['grasp_cost'] = 0.
         if is_grasp_stage:
             # Gripper-frame x is the approach direction and z the finger closing direction.
-            debug['grasp_cost'] = w['grasp']*(1 - T[:3, 0] @ np.array([0, 0, -1.]) + abs(T[:3, 2] @ grasp_axis))
+            # (an env may set grasp_down: the preferred approach direction, e.g. the bowl arm's pre-tilted grasp)
+            down = getattr(self.env, 'grasp_down', None)
+            down = np.array([0, 0, -1.]) if down is None else np.asarray(down, float)
+            debug['grasp_cost'] = w['grasp']*(1 - T[:3, 0] @ down + abs(T[:3, 2] @ grasp_axis))
+            # optional: a claw approach direction to punish (e.g. straight down, Rohan Nov 28: grip the wheel from
+            # the side): grasp_avoid_weight * max(0, approach . grasp_avoid)^2
+            avoid = getattr(self.env, 'grasp_avoid', None)
+            if avoid is not None:
+                debug['grasp_cost'] += getattr(self.env, 'grasp_avoid_weight', 50.)*max(0., float(T[:3, 0] @ avoid))**2
+            close = getattr(self.env, 'grasp_close', None)    # optional preferred closing axis (signed)
+            if close is not None:
+                debug['grasp_cost'] += w['grasp']*(1 - T[:3, 2] @ np.asarray(close, float))
         moved = transform_keypoints(T @ np.linalg.inv(T_current), keypoints, keypoint_movable_mask)
         debug['subgoal_violation'] = [float(f(T[:3, 3], moved)) for f in goal_constraints]
         debug['path_violation'] = [float(f(T[:3, 3], moved)) for f in path_constraints]
