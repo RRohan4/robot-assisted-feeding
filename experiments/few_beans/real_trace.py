@@ -437,9 +437,14 @@ def pile(obs, out, tb):
         if tag_ids:
             print(f'[pile] AprilTag(s) {tag_ids} in view: masks on them are not beans', flush=True)
         gv, gu = np.mgrid[0:H_:12, 0:W_:12]; sel = E[gv, gu]
-        for pu, pv in zip(gu[sel], gv[sel]):
-            with urllib.request.urlopen(f'http://127.0.0.1:8765/segment?npz={out/"obs.npz"}&u={pu}&v={pv}', timeout=30) as r:
-                ms_ = np.load(json.loads(r.read())['masks'])
+        # all grid prompts in ONE request: SAM encodes the image once, then decodes each point (same 3 masks per point
+        # as one request per point, which re-encoded the same image every time: 44 x 1.1 s, Nov 30)
+        t_ = time.time()
+        q_ = ';'.join(f'{pu},{pv}' for pu, pv in zip(gu[sel], gv[sel]))
+        with urllib.request.urlopen(f'http://127.0.0.1:8765/segment?npz={out/"obs.npz"}&pts={q_}', timeout=60) as r:
+            MS = np.unpackbits(np.load(json.loads(r.read())['masks']), axis=-1, count=W_).astype(bool)   # (N, 3, H, W)
+        print(f'[pile] SAM: {len(MS)} prompts in one pass, {time.time() - t_:.1f} s', flush=True)
+        for ms_ in MS:
             for m_ in ms_:
                 if not 150 < m_.sum() < 6000 or (m_ & TAG).sum() > .2*m_.sum():
                     continue
