@@ -67,3 +67,14 @@ Tools for any run dir:
   caught twice (dish back to 19, then 14 deg lip-up); ended with the lip 61 mm over the rim. No back-off exit.
 - Data: `traj.png`, `end_sheet.jpg`, `aim_sheet.jpg`, `demo_1x.mp4` (burst 4.2-63.4 s). Jaw 56 C at the end.
 - Beans scooped: _fill in_.
+
+## 2026-11-30 232111: demo run 15, repeat of 231438 recorded at the rig (Rohan: both demo videos good)
+- Command: same as 231438 (`popup_demo2.sh` -> `run_demo.sh`, `RIDE=1`, code = commit c17eded).
+- Bowl: grasp 20 mm above the centre, clearance 11 mm; jaw 9.5 -> 6.8 %, held to the end. 45 cmd reached 19.1 deg by the
+  joints; lowered to 9.5 deg. Plain pan +3.3 deg (79.6 -> 82.9); camera tilt 11.6 deg.
+- Scoop: pocket aim at 12.3 deg; this time the dish was clear of the pile without backing off (moved -22 mm along).
+  Landing 25 mm off the model. Drag 95 mm, 0 blocked ticks, then ride: arm caught 4 times (dish back to 12, 17, 22,
+  27 deg nose-down, the limit); ended with the lip 44 mm over the rim.
+- Data: `traj.png`, `end_sheet.jpg`, `aim_sheet.jpg`, `demo_1x.mp4` (burst 4.2-50.2 s). Jaw 57 C at the end.
+  Both demo videos are also on the laptop Desktop, `feeding_demos_nov30/`.
+- Beans scooped: _fill in_.
