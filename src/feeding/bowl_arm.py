@@ -65,6 +65,11 @@ class JointMap:
         self.lo = np.array([cal[n]['range_min'] for n in JOINT_NAMES], float)
         self.hi = np.array([cal[n]['range_max'] for n in JOINT_NAMES], float)
         self.mid = (self.lo + self.hi)/2
+        # Rohan Nov 30: past the calibrated pan range, CLOCKWISE from above (+raw = +q = clockwise, offline FK), by
+        # BOWL_PAN_CW_DEG (env). After mid, so the raw <-> q map is unchanged. The motor's own max-angle register (EEPROM
+        # 11) must be raised to match: scripts/scratch_wheel/pan_limit.py
+        import os
+        self.hi[0] += float(os.environ.get('BOWL_PAN_CW_DEG', 0) or 0)*4096/360
         self.offsets = np.zeros(5) if offsets_deg is None else np.asarray(offsets_deg, float)
         spoon = json.loads((CALIBRATION_DIR/'wrist_gripper_mapping.json').read_text())
         self.jaw_closed_rad = spoon['reference_model_rad'] - spoon['reference_motor_percent']*spoon['radians_per_percent']
@@ -101,8 +106,8 @@ class JointMap:
     def limits(self, kin_limits):
         """Model joint limits intersected with the calibrated motor ranges (rad), jaw included."""
         lim = np.array(kin_limits, float).copy()
-        span = (self.hi[:5] - self.lo[:5])/2*360/4095
-        phys = np.deg2rad(np.c_[-span, span] + self.offsets[:, None])
+        # each side from mid on its own (same as +-span while the range is symmetric; the pan extension is one-sided)
+        phys = np.deg2rad(np.c_[self.lo[:5] - self.mid[:5], self.hi[:5] - self.mid[:5]]*360/4095 + self.offsets[:, None])
         lim[:5, 0] = np.maximum(lim[:5, 0], phys[:, 0])
         lim[:5, 1] = np.minimum(lim[:5, 1], phys[:, 1])
         # wrist_flex: the arm's own hand-swept motor range (minus 3 deg), not the generic model's +-95 deg: a vertical

@@ -334,7 +334,14 @@ class RealTracer(TR.Tracer):
                 break
             J.append(sg*sh/.01); L = L1; L_tag = f'probe{i}'
         if len(J) < 2 or np.linalg.cond(np.column_stack(J)) > 10 or min(map(np.linalg.norm, J)) < 300:
-            log['why'] = 'jacobian'; return done(f'probe moves gave no usable image Jacobian ({np.round(J).tolist()} px/m)')
+            # Rohan Nov 30: don't give up on the aim (runs 220657 / 221806 then landed ~4 cm off a pile the wrist saw).
+            # Servo with the median of the 17 Jacobians the probes measured Nov 29 175705 .. Nov 30 221334 (same camera
+            # mount; each step re-looks, so a rough J still converges)
+            self.say(f'aim: probe moves gave no usable image Jacobian ({np.round(J).tolist()} px/m): servoing with the median measured one')
+            log['J_fallback'] = True
+            if L is None:
+                log['why'] = 'no pile'; return done('no bean pile in the wrist image after the probes')
+            J = [np.array([2600., 0.]), np.array([200., 2800.])]
         J = np.column_stack(J); log['J_px_per_m'] = np.round(J).tolist()
         gi = WB.SPOON_AXIS/np.linalg.norm(WB.SPOON_AXIS); bnote = ''
         if o.get('line_cap', 0.) > 0:                                # drag along the bean line (Rohan Nov 29), capped
@@ -524,7 +531,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--execute', action='store_true'); ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--yes', action='store_true')
-    ap.add_argument('--bowl-xy', required=True); ap.add_argument('--bowl-tilt-deg', type=float, default=None, help='override the measured tilt (default: spoon camera rim fit)')
+    ap.add_argument('--bowl-xy', default=None, help='required (here or in the --go file)')
+    ap.add_argument('--go', default=None, help='warm start (Rohan Nov 30: cut the 16 s start-up): connect, clamp the spoon, '
+                    'then wait for this file; its contents are more arguments (e.g. --bowl-xy), then run')
+    ap.add_argument('--go-timeout', type=float, default=900.)
+    ap.add_argument('--strip-min-ratio', type=float, default=1.5, help='bean mask elongation (PCA axis ratio) to drag along it (Nov 30)')
+    ap.add_argument('--transit-speed', type=float, default=1.0, help='rad/s, fastest joint, observe pose <-> hover (was 0.7; the lag-slowed clock keeps it safe)')
+    ap.add_argument('--down-speed', type=float, default=.4, help='rad/s: the last straight-down bit to the hover and the straight-up exit (was 0.15)')
+    ap.add_argument('--bowl-tilt-deg', type=float, default=None, help='override the measured tilt (default: spoon camera rim fit)')
     ap.add_argument('--cap', type=float, default=.4, help='torque cap on lift / elbow / wrist flex in contact (sim policy: 0.6; sim cap40 variant tested)')
     ap.add_argument('--no-pile', action='store_true', help='no SAM bean mask: aim at the bowl model\'s pool, entry as in the sim policy')
     ap.add_argument('--opts', default='{}', help='JSON overrides of the controller options (on top of night.BASE + PSTAR)')
@@ -536,6 +550,49 @@ def main():
     ap.add_argument('--rim-max-shift', type=float, default=.09, help='accept a spoon-camera rim fit this far from --bowl-xy (m)')
     a = ap.parse_args()
     execute = a.execute and not a.dry_run
+    env = ReKepSO101Env(yaml.safe_load((ROOT/'src/feeding/rekep/configs/config.yaml').read_text())['env'],
+                        execute=execute, hardware=True)
+    cap, out = None, None
+    log, rec = [], {}
+    try:
+        _run(a, ap, execute, env, log, rec)
+    finally:
+        if rec.get('_cap') is not None and execute and rec['_cap'].fraction < 1:
+            rec['_cap'].restore()
+        out = rec.pop('_out', None); rec.pop('_cap', None)
+        if out is not None:
+            (out/'trace_log.json').write_text(json.dumps(log))
+            (out/'run.json').write_text(json.dumps(rec, indent=1, default=str))
+            print(f'[done] logs in {out.relative_to(ROOT)}', flush=True)
+
+
+def _run(a, ap, execute, env, log, rec):
+    t_start = time.monotonic()
+    # ---- spoon arm: connect, unfold if at rest, clamp the spoon (needs nothing about the bowl)
+    env.reset(unfold=False)
+    if execute and env.at_rest(tolerance_deg=env.config['near_rest_deg']):
+        env.reset(unfold=True)
+    jaw = float(env.get_command_jaw())
+    if execute:
+        jaw = real.clamp_spoon(env, torque_limit=json.loads((ROOT/'config/scoop_real.json').read_text()).get('clamp_torque_limit', 600))
+    print(f'[warm] spoon arm connected, spoon clamped: {time.monotonic() - t_start:.1f} s', flush=True)
+    if a.go:                                   # warm: wait here (arm held where it is) for the bowl to be ready
+        import shlex
+        gp = Path(a.go); print(f'[warm] ready; waiting for {gp}', flush=True)
+        t_w = time.monotonic()
+        while not gp.exists():
+            if time.monotonic() - t_w > a.go_timeout:
+                raise SystemExit(f'[warm] no go file after {a.go_timeout:.0f} s: not moving')
+            time.sleep(.05)
+        time.sleep(.05)                        # the writer renames it into place; settle anyway
+        txt = gp.read_text().strip()
+        if txt == 'abort':
+            raise SystemExit('[warm] aborted: not moving')
+        a = ap.parse_args(sys.argv[1:] + shlex.split(txt))
+        print(f'[warm] go after {time.monotonic() - t_w:.1f} s waiting: {txt}', flush=True)
+    if not a.bowl_xy:
+        raise SystemExit('--bowl-xy is required')
+    t_go = time.monotonic()
     rc = json.loads((ROOT/'config/scoop_real.json').read_text())
     rc['rim_min_sectors'] = 6                    # Nov 29: 7 sectors over 173 deg, rms 2.7 mm was refused at 8
     rc['rim_max_shift'] = a.rim_max_shift      # the side grip's joint-model rim centre runs ~6 cm off (joints under-read the tilt)
@@ -554,288 +611,291 @@ def main():
     geo = ScoopScene(geo_cfg, seed=0, n_beans=1, cache_dir=ROOT/'outputs/scoop_sim/placement_cache')
     outer_rh = tiltmod.load_outer(prof)
     out = ROOT/'outputs/few_beans/real'/time.strftime('%Y-%m-%d/%H%M%S'); out.mkdir(parents=True, exist_ok=True)
-    env = ReKepSO101Env(yaml.safe_load((ROOT/'src/feeding/rekep/configs/config.yaml').read_text())['env'],
-                        execute=execute, hardware=True)
+    rec.update(args=vars(a), out=str(out), _out=out, startup_s=round(t_go - t_start, 1))
     cap = None
-    log, rec = [], dict(args=vars(a), out=str(out))
-    try:
-        env.reset(unfold=False)
-        if execute and env.at_rest(tolerance_deg=env.config['near_rest_deg']):
-            env.reset(unfold=True)
-        jaw = float(env.get_command_jaw())
-        if execute:
-            jaw = real.clamp_spoon(env, torque_limit=rc.get('clamp_torque_limit', 600))
-        jaw_model = float(np.clip(jaw, *env.kinematics.joint_limits_rad[-1]))
-        ik = SpoonIK(geo.spoon, jaw_model); ik.bounds = env.kinematics.joint_limits_rad[:5]
-        tc = rc.get('tip_correction', {}); ik.correction = (tc.get('radial', 0.), tc.get('down', 0.))
-        limits = env.kinematics.joint_limits_rad
-        model_clear = lambda q: float(np.min(env.kinematics.clearances(np.r_[q, jaw_model])))
-        q_obs = np.asarray(env.reset_joints[:5], float)
-        speed = rc.get('travel_speed', env.config['travel_speed'])
-        move = lambda pts: [env.execute_path(np.atleast_2d(p), speed, jaw) for p in pts]
-        clear = real.Clearance(Planner(geo), ik)
-        move(real.route(clear, env.get_arm_joint_positions(), q_obs, limits, rc['transit_clearance'], model_clear))
+    jaw_model = float(np.clip(jaw, *env.kinematics.joint_limits_rad[-1]))
+    ik = SpoonIK(geo.spoon, jaw_model); ik.bounds = env.kinematics.joint_limits_rad[:5]
+    tc = rc.get('tip_correction', {}); ik.correction = (tc.get('radial', 0.), tc.get('down', 0.))
+    limits = env.kinematics.joint_limits_rad
+    model_clear = lambda q: float(np.min(env.kinematics.clearances(np.r_[q, jaw_model])))
+    q_obs = np.asarray(env.reset_joints[:5], float)
+    speed = a.transit_speed          # Rohan Nov 30: faster (was rc travel_speed 0.7)
+    move = lambda pts: [env.execute_path(np.atleast_2d(p), speed, jaw) for p in pts]
+    clear = real.Clearance(Planner(geo), ik)
+    move(real.route(clear, env.get_arm_joint_positions(), q_obs, limits, rc['transit_clearance'], model_clear))
 
-        # ---- the estimate: 3-D rim fit (centre, low side), tilt size from the bowl arm's claw
-        obs = env.get_cam_obs(); np.savez_compressed(out/'obs.npz', **obs)
-        pts = real.backproject(obs['depth'], obs['intrinsics'], obs['T_base_camera'])
-        fit = real.locate_bowl(pts, r_in, r_out, table_z + height, guess, rc)
-        tb, tfit, lines = tiltmod.observe_tilt(pts, Bowl(geo.bowl.inner_rh, geo.bowl.wall, height, np.r_[guess, table_z + height]),
-                                               outer_rh, guess, table_z, rc, None if a.bowl_tilt_deg is None else (a.bowl_tilt_deg, None),
-                                               start=fit['center_xy'] if fit['ok'] else None)
-        print('\n'.join(lines), flush=True)
-        src = 'spoon-side rim fit'
-        if a.cam_bowl:   # the one bowl pose: the two-camera estimator (src/feeding/bowl_pose.py), same as the stilt camera gate
-            cb = json.loads(Path(a.cam_bowl).read_text())
-            S = BA.load_base()['T']
-            c_s = S[:3, :3] @ np.asarray(cb['rim_centre_arm'], float) + S[:3, 3]
-            n_s = S[:3, :3] @ np.asarray(cb['axis_arm'], float); n_s = n_s/np.linalg.norm(n_s)*np.sign(n_s[2])
-            tbc = tiltmod.TiltedBowl.from_rim(Bowl(geo.bowl.inner_rh, geo.bowl.wall, height, np.r_[guess, table_z + height]), outer_rh, c_s, n_s, table_z)
-            tc_deg = float(np.degrees(np.arccos(np.clip(n_s[2], -1, 1))))
-            print(f"[tilt] TWO-CAMERA pose (used): tilt {tc_deg:.1f} deg (server {cb['tilt_deg']}), rim centre "
-                  f"({c_s[0]:.3f}, {c_s[1]:.3f}, {c_s[2]*1e3:.0f} mm), low rim {(tbc.rim_min - table_z)*1e3:.0f} mm, "
-                  f"high rim {(tbc.rim_max - table_z)*1e3:.0f} mm above the table", flush=True)
-            if tfit.get('ok') and tb is not None:
-                d = np.linalg.norm(tb.center[:2] - tbc.center[:2])*1e3
-                print(f"[tilt] COMPARE spoon-side rim fit: tilt {float(tfit['theta_deg']):.1f} vs two-camera {tc_deg:.1f} deg, "
-                      f"centre {d:.0f} mm apart", flush=True)
-            rec['cam_bowl'] = cb; tb, src = tbc, 'two-camera'
-        if tb is None:
-            raise SystemExit('Not moving: no bowl pose (two-camera file missing and no spoon-side rim fit)')
-        rec['est'] = dict(source=src, center=np.round(tb.center, 4).tolist(), low_point=np.round(tb.low_point(), 4).tolist(),
-                          tilt=round(float(np.degrees(np.arccos(np.clip(tb.R[2, 2], -1, 1)))), 1))
-        beans, pile_c, mask = (None, None, None) if a.no_pile else pile(obs, out, tb)
-        refs = colour_refs(obs, tb, mask)
-        if beans is None and not a.no_pile and json.loads(a.opts).get('wrist_aim', True):
-            print('[pile] none in the RealSense view: starting over the bowl model\'s pool, the wrist camera aims', flush=True)
-        elif beans is None and not a.no_pile:
-            raise SystemExit('Not moving: no SAM bean mask (the entry must be on bare bowl; --no-pile to aim at the model pool)')
+    # ---- the estimate: 3-D rim fit (centre, low side), tilt size from the bowl arm's claw
+    obs = env.get_cam_obs(); np.savez_compressed(out/'obs.npz', **obs)
+    pts = real.backproject(obs['depth'], obs['intrinsics'], obs['T_base_camera'])
+    fit = real.locate_bowl(pts, r_in, r_out, table_z + height, guess, rc)
+    tb, tfit, lines = tiltmod.observe_tilt(pts, Bowl(geo.bowl.inner_rh, geo.bowl.wall, height, np.r_[guess, table_z + height]),
+                                           outer_rh, guess, table_z, rc, None if a.bowl_tilt_deg is None else (a.bowl_tilt_deg, None),
+                                           start=fit['center_xy'] if fit['ok'] else None)
+    print('\n'.join(lines), flush=True)
+    src = 'spoon-side rim fit'
+    if a.cam_bowl:   # the one bowl pose: the two-camera estimator (src/feeding/bowl_pose.py), same as the stilt camera gate
+        cb = json.loads(Path(a.cam_bowl).read_text())
+        S = BA.load_base()['T']
+        c_s = S[:3, :3] @ np.asarray(cb['rim_centre_arm'], float) + S[:3, 3]
+        n_s = S[:3, :3] @ np.asarray(cb['axis_arm'], float); n_s = n_s/np.linalg.norm(n_s)*np.sign(n_s[2])
+        tbc = tiltmod.TiltedBowl.from_rim(Bowl(geo.bowl.inner_rh, geo.bowl.wall, height, np.r_[guess, table_z + height]), outer_rh, c_s, n_s, table_z)
+        tc_deg = float(np.degrees(np.arccos(np.clip(n_s[2], -1, 1))))
+        print(f"[tilt] TWO-CAMERA pose (used): tilt {tc_deg:.1f} deg (server {cb['tilt_deg']}), rim centre "
+              f"({c_s[0]:.3f}, {c_s[1]:.3f}, {c_s[2]*1e3:.0f} mm), low rim {(tbc.rim_min - table_z)*1e3:.0f} mm, "
+              f"high rim {(tbc.rim_max - table_z)*1e3:.0f} mm above the table", flush=True)
+        if tfit.get('ok') and tb is not None:
+            d = np.linalg.norm(tb.center[:2] - tbc.center[:2])*1e3
+            print(f"[tilt] COMPARE spoon-side rim fit: tilt {float(tfit['theta_deg']):.1f} vs two-camera {tc_deg:.1f} deg, "
+                  f"centre {d:.0f} mm apart", flush=True)
+        rec['cam_bowl'] = cb; tb, src = tbc, 'two-camera'
+    if tb is None:
+        raise SystemExit('Not moving: no bowl pose (two-camera file missing and no spoon-side rim fit)')
+    rec['est'] = dict(source=src, center=np.round(tb.center, 4).tolist(), low_point=np.round(tb.low_point(), 4).tolist(),
+                      tilt=round(float(np.degrees(np.arccos(np.clip(tb.R[2, 2], -1, 1)))), 1))
+    beans, pile_c, mask = (None, None, None) if a.no_pile else pile(obs, out, tb)
+    refs = colour_refs(obs, tb, mask)
+    if beans is None and not a.no_pile and json.loads(a.opts).get('wrist_aim', True):
+        print('[pile] none in the RealSense view: starting over the bowl model\'s pool, the wrist camera aims', flush=True)
+    elif beans is None and not a.no_pile:
+        raise SystemExit('Not moving: no SAM bean mask (the entry must be on bare bowl; --no-pile to aim at the model pool)')
 
-        # ---- bowl-arm keep-out (the bowl arm is not in the planner's model), as scoop_real.py
-        keep = float(a.keepout if a.keepout is not None else rc.get('bowl_arm_keepout', .03))
-        B = BA.bowl_arm_polyline_spoon_frame()
-        r_link, r_spoon, r_finger = .03, float(cfg['spoon']['width'])/2, .01
-        B_link, B_finger = B[:len(BA.LINK_BODIES)], B[len(BA.LINK_BODIES) - 1:]
-        nl = len(BA.LINK_BODIES)
+    # ---- bowl-arm keep-out (the bowl arm is not in the planner's model), as scoop_real.py
+    keep = float(a.keepout if a.keepout is not None else rc.get('bowl_arm_keepout', .03))
+    B = BA.bowl_arm_polyline_spoon_frame()
+    r_link, r_spoon, r_finger = .03, float(cfg['spoon']['width'])/2, .01
+    B_link, B_finger = B[:len(BA.LINK_BODIES)], B[len(BA.LINK_BODIES) - 1:]
+    nl = len(BA.LINK_BODIES)
 
-        def arm_clear(q):
-            tip, R = ik.fk(q[:5])
-            S = BA.link_polyline(env.kinematics, np.r_[q[:5], jaw_model], extra=[tip - R[:, 0]*geo.spoon.a, tip])
-            return min(BA.polyline_distance(sp, bp) - rs - rb for sp, rs in ((S[:nl], r_link), (S[nl - 1:], r_spoon))
-                       for bp, rb in ((B_link, r_link), (B_finger, r_finger)))
-        route_clear = lambda q: min(model_clear(q), arm_clear(q) - keep + .003)
+    def arm_clear(q):
+        tip, R = ik.fk(q[:5])
+        S = BA.link_polyline(env.kinematics, np.r_[q[:5], jaw_model], extra=[tip - R[:, 0]*geo.spoon.a, tip])
+        return min(BA.polyline_distance(sp, bp) - rs - rb for sp, rs in ((S[:nl], r_link), (S[nl - 1:], r_spoon))
+                   for bp, rb in ((B_link, r_link), (B_finger, r_finger)))
+    route_clear = lambda q: min(model_clear(q), arm_clear(q) - keep + .003)
 
-        # ---- torque cap + guards
-        cap = torque.TorqueCap(env.robot.reader.robot.bus if execute else None, torque.CAPPED, .2)
-        st = dict(t_temp=0., temps=None)
+    # ---- torque cap + guards
+    cap = torque.TorqueCap(env.robot.reader.robot.bus if execute else None, torque.CAPPED, .2); rec['_cap'] = cap
+    st = dict(t_temp=0., temps=None)
 
-        def guard(q):
-            if arm_clear(q) < keep:
-                raise Stop(f'commanded pose {arm_clear(q)*1e3:.0f} mm from the bowl arm (keep-out {keep*1e3:.0f})')
-            if model_clear(q) < 0:
-                raise Stop('commanded pose hits the table / the arm itself')
-            if not execute:
-                return
-            qm = np.asarray(env.robot.joint_positions(), float)[:5]
-            lag = np.degrees(np.abs(np.asarray(env.robot.last, float)[:5] - qm))
-            if lag.max() > a.max_lag_deg:
-                raise Stop(f'joint {int(lag.argmax())} {lag.max():.1f} deg behind its command')
-            if sim.t0 is not None and time.monotonic() - sim.t0 > a.max_s:
-                raise Stop(f'contact phase over {a.max_s:.0f} s')
-            if time.monotonic() - st['t_temp'] > .5:
-                st['temps'], st['t_temp'] = torque.read_status(env.robot.reader.robot.bus)['temp'], time.monotonic()
-                hot = {j: t for j, t in (st['temps'] or {}).items() if t is not None and t > a.max_temp}
-                st.setdefault('tlog', []).append([round(st['t_temp'], 1), st['temps']]); rec['temps'] = st['tlog']
-                if hot and st.get('hot'):     # two reads in a row (0.5 s apart): Nov 29 single reads of 58/64 C fell to ~40 within minutes
-                    raise Stop(f'servo too hot: {hot}')
-                st['hot'] = hot
+    def guard(q):
+        if arm_clear(q) < keep:
+            raise Stop(f'commanded pose {arm_clear(q)*1e3:.0f} mm from the bowl arm (keep-out {keep*1e3:.0f})')
+        if model_clear(q) < 0:
+            raise Stop('commanded pose hits the table / the arm itself')
+        if not execute:
+            return
+        qm = np.asarray(env.robot.joint_positions(), float)[:5]
+        lag = np.degrees(np.abs(np.asarray(env.robot.last, float)[:5] - qm))
+        if lag.max() > a.max_lag_deg:
+            raise Stop(f'joint {int(lag.argmax())} {lag.max():.1f} deg behind its command')
+        if sim.t0 is not None and time.monotonic() - sim.t0 > a.max_s:
+            raise Stop(f'contact phase over {a.max_s:.0f} s')
+        if time.monotonic() - st['t_temp'] > .5:
+            st['temps'], st['t_temp'] = torque.read_status(env.robot.reader.robot.bus)['temp'], time.monotonic()
+            hot = {j: t for j, t in (st['temps'] or {}).items() if t is not None and t > a.max_temp}
+            st.setdefault('tlog', []).append([round(st['t_temp'], 1), st['temps']]); rec['temps'] = st['tlog']
+            if hot and st.get('hot'):     # two reads in a row (0.5 s apart): Nov 29 single reads of 58/64 C fell to ~40 within minutes
+                raise Stop(f'servo too hot: {hot}')
+            st['hot'] = hot
 
-        def transit(q_h):
-            tip, R = ik.fk(q_h)
-            q0 = np.asarray(env.get_arm_joint_positions(), float)[:5]
-            margin = rc['transit_clearance']
+    def transit(q_h):
+        tip, R = ik.fk(q_h)
+        q0 = np.asarray(env.get_arm_joint_positions(), float)[:5]
+        margin = rc['transit_clearance']
 
-            def why_not(a_, b_):                         # the first check a straight joint-space line a_ -> b_ fails
-                lo_ = min(margin, clear(a_), clear(b_))
-                for f in np.linspace(0, 1, 41):
-                    q = a_ + f*(b_ - a_)
-                    if clear(q) < lo_ - 1e-3:
-                        return f'{f:.2f} along: spoon {clear(q)*1e3:.0f} mm over the bowl model (needs {lo_*1e3:.0f})'
-                    if model_clear(q) < .003:
-                        return f'{f:.2f} along: table / self clearance {model_clear(q)*1e3:.0f} mm'
-                    if arm_clear(q) < keep:
-                        return f'{f:.2f} along: {arm_clear(q)*1e3:.1f} mm from the bowl arm (keep-out {keep*1e3:.0f})'
-                return None
-            tried = [f'hover itself {arm_clear(q_h)*1e3:.1f} mm from the bowl arm']
-            dense = None
-            if arm_clear(q_h) < keep:
-                raise SystemExit('No transit: the hover pose itself is inside the bowl-arm keep-out (' + tried[0] + ')')
-            # always over the rim first, then straight down (Nov 29: the direct route came in under the rim and shoved the bowl 3 cm).
-            # the rim the spoon crosses = the one nearest the arm (a tilted bowl's far rim is 5 cm higher and out of reach)
-            r0 = max(0., tb.rim_pts[np.argmin(np.linalg.norm(tb.rim_pts[:, :2], axis=1)), 2] + .02 - tip[2])
-            for rise in (r0 + .03, r0 + .015, r0):
-                q_hi, pe, ae = ik.solve(tip + [0, 0, rise], R[:, 0], R[:, 2], q_h)
-                if pe > .004 or ae > 20:      # a via point: the joint-space descent sets the angle at the hover, not this
-                    tried.append(f'{rise*100:.1f} cm above: no pose ({pe*1e3:.0f} mm, {ae:.0f} deg)'); continue
-                w = why_not(q_hi, q_h)
-                if w:
-                    tried.append(f'{rise*100:.1f} cm above -> hover: {w}'); continue
-                try:
-                    dense = [np.asarray(p, float) for p in real.route(clear, q0, q_hi, limits, margin, route_clear, tries=600)]
-                    break
-                except ValueError:
-                    tried.append(f'{rise*100:.1f} cm above: {why_not(q0, q_hi)}')
-            print('[transit] ' + ' | '.join(tried), flush=True)
-            if dense is None:
-                raise SystemExit('No transit route: ' + ' | '.join(tried))
-            rec['above_m'] = rise
-            down = [q_hi + f*(q_h - q_hi) for f in np.linspace(0, 1, 9)]
-            worst = min([arm_clear(q) for q in dense + down])
-            print(f'[transit] NOT ReKep: route to {rise*100:.1f} cm above the hover (orientation {ae:.0f} deg off) ({len(dense)} points), straight down; hover tip '
-                  f'{np.round(tip*1e3).tolist()} mm; closest to the bowl arm {worst*1e3:.0f} mm (keep-out {keep*1e3:.0f})', flush=True)
-            rec['hover'] = dict(q=np.round(q_h, 4).tolist(), tip=np.round(tip, 4).tolist(), bowl_arm_mm=round(worst*1e3))
-            draw_entry(obs, out, mask, tb, pile_c, tip, beans)
-            if worst < keep:
-                raise SystemExit('transit too close to the bowl arm')
-            if not execute:
-                raise Stop('dry run: planned up to the hover, nothing moved')
-            move(dense); env.execute_path(np.array(down), .15, jaw)
-            print('[transit] at the hover', flush=True)
-
-        sim = RealSim(env, ik, geo.spoon, jaw, cap, guard, limits, execute, transit, log)
-        pol = dict(N.BASE, **N.PSTAR); pol.pop('repool', None); pol.update(N.REAL)
-        pol.update(wrist=False, wrist_aim=True, cap=a.cap, hover=.04, stall_s=1.5, tuck_rise=.02, press=.008, speed=.015, back_v=.006, rim_stop=.015, exit_back=.02, land_rim=.035, land_centre=True)   # half speed (Rohan Nov 29: slower, key frames)   # robot (Nov 29 run): stop pushing when stalled, tuck while rising, press harder under the pile   # hover 4 cm (sim 6): lower = further from the bowl arm's claw over the wheel
-        pol.update(json.loads(a.opts))
-        if beans is not None:
-            tilt_now = float(rec['cam_bowl']['tilt_deg']) if 'cam_bowl' in rec else float(rec['est']['tilt'])   # vs the TABLE (two-camera), not the spoon base z (5 deg apart)
-            pocket = np.asarray(tb.low_point(), float)[:2]
-            # aim at the POCKET (the bowl model's low point, where the beans pool) once the bowl is tilted; the pile centre when flat
-            pol.update(_beans_xy=beans[:, :2], _target=pocket if tilt_now > 6. else pile_c[:2])
-            print(f'[trace] aim: {"pocket" if tilt_now > 6. else "pile centre"} (tilt {tilt_now:.1f} deg vs the table) ({pol["_target"][0]:.3f}, {pol["_target"][1]:+.3f}); '
-                  f'pile centre {np.linalg.norm(pile_c[:2] - pocket)*1e3:.0f} mm from the pocket', flush=True)
-        pol['_land_ok'] = lambda q: arm_clear(np.asarray(q, float)) >= keep + .004   # landing spot / slide-back kept off the bowl arm
-        rec['policy'] = {k: v for k, v in pol.items() if not k.startswith('_')}
-        print(f'[trace] policy {json.dumps({k: v for k, v in pol.items() if not k.startswith("_")})}', flush=True)
-        if execute and not a.yes:
-            input('Enter to move: ')
-        KEYS = {'hover above the entry': '1_hover', 'aim:': '1b_aimed', 'sliding back': '2_landed', 'near wall': '3_slide_end',
-                'stopped at the bowl-arm keep-out': '3_slide_end', 'tracing the surface': '4_drag_start',
-                'tuck': '5_drag_end', 'wrist up': '5_drag_end', 'lift': '6_tucked'}
-        kdir = out/'keyframes'; kdir.mkdir(exist_ok=True)
-        wcam, burst = None, [None]
-        bdir = out/'burst'
-        clock = lambda: time.monotonic() - (sim.t0 or 0.)
-
-        def burst_start():                           # every frame of both cameras from the hover to the lift
-            if not execute or burst[0] is not None:
-                return
+        def why_not(a_, b_):                         # the first check a straight joint-space line a_ -> b_ fails
+            lo_ = min(margin, clear(a_), clear(b_))
+            for f in np.linspace(0, 1, 41):
+                q = a_ + f*(b_ - a_)
+                if clear(q) < lo_ - 1e-3:
+                    return f'{f:.2f} along: spoon {clear(q)*1e3:.0f} mm over the bowl model (needs {lo_*1e3:.0f})'
+                if model_clear(q) < .003:
+                    return f'{f:.2f} along: table / self clearance {model_clear(q)*1e3:.0f} mm'
+                if arm_clear(q) < keep:
+                    return f'{f:.2f} along: {arm_clear(q)*1e3:.1f} mm from the bowl arm (keep-out {keep*1e3:.0f})'
+            return None
+        tried = [f'hover itself {arm_clear(q_h)*1e3:.1f} mm from the bowl arm']
+        dense = None
+        if arm_clear(q_h) < keep:
+            raise SystemExit('No transit: the hover pose itself is inside the bowl-arm keep-out (' + tried[0] + ')')
+        # always over the rim first, then straight down (Nov 29: the direct route came in under the rim and shoved the bowl 3 cm).
+        # the rim the spoon crosses = the one nearest the arm (a tilted bowl's far rim is 5 cm higher and out of reach)
+        r0 = max(0., tb.rim_pts[np.argmin(np.linalg.norm(tb.rim_pts[:, :2], axis=1)), 2] + .02 - tip[2])
+        for rise in (r0 + .03, r0 + .015, r0):
+            q_hi, pe, ae = ik.solve(tip + [0, 0, rise], R[:, 0], R[:, 2], q_h)
+            if pe > .004 or ae > 20:      # a via point: the joint-space descent sets the angle at the hover, not this
+                tried.append(f'{rise*100:.1f} cm above: no pose ({pe*1e3:.0f} mm, {ae:.0f} deg)'); continue
+            w = why_not(q_hi, q_h)
+            if w:
+                tried.append(f'{rise*100:.1f} cm above -> hover: {w}'); continue
             try:
-                burst[0] = RSBurst(env.config['camera'], bdir, clock, log)
-            except Exception as e:
-                print(f'[key] no RealSense burst ({e!r})', flush=True)
-            if wcam is not None:
-                bdir.mkdir(exist_ok=True); wcam.clock = clock; wcam.burst = bdir
-            print('[key] burst recording on (every frame, both cameras)', flush=True)
+                dense = [np.asarray(p, float) for p in real.route(clear, q0, q_hi, limits, margin, route_clear, tries=600)]
+                break
+            except ValueError:
+                tried.append(f'{rise*100:.1f} cm above: {why_not(q0, q_hi)}')
+        print('[transit] ' + ' | '.join(tried), flush=True)
+        if dense is None:
+            raise SystemExit('No transit route: ' + ' | '.join(tried))
+        rec['above_m'] = rise
+        down = [q_hi + f*(q_h - q_hi) for f in np.linspace(0, 1, 9)]
+        worst = min([arm_clear(q) for q in dense + down])
+        print(f'[transit] NOT ReKep: route to {rise*100:.1f} cm above the hover (orientation {ae:.0f} deg off) ({len(dense)} points), straight down; hover tip '
+              f'{np.round(tip*1e3).tolist()} mm; closest to the bowl arm {worst*1e3:.0f} mm (keep-out {keep*1e3:.0f})', flush=True)
+        rec['hover'] = dict(q=np.round(q_h, 4).tolist(), tip=np.round(tip, 4).tolist(), bowl_arm_mm=round(worst*1e3))
+        draw_entry(obs, out, mask, tb, pile_c, tip, beans)
+        if worst < keep:
+            raise SystemExit('transit too close to the bowl arm')
+        if not execute:
+            raise Stop('dry run: planned up to the hover, nothing moved')
+        move(dense); env.execute_path(np.array(down), a.down_speed, jaw)
+        print('[transit] at the hover', flush=True)
 
-        def burst_stop():
-            n_rs = burst[0].close() if burst[0] is not None else 0
-            n_wr = wcam.n_burst if wcam is not None else 0
-            if wcam is not None:
-                wcam.burst = None
-            if burst[0] is not None or n_wr:
-                rec['burst'] = dict(dir=str(bdir), realsense=n_rs, wrist=n_wr)
-                print(f'[key] burst: {n_rs} RealSense + {n_wr} wrist frames in {bdir}', flush=True)
-            burst[0] = None
-        if execute:
-            try:
-                wcam = WristCam(out/'wrist.mp4')
-            except Exception as e:
-                print(f'[key] no wrist camera ({e!r})', flush=True)
+    sim = RealSim(env, ik, geo.spoon, jaw, cap, guard, limits, execute, transit, log)
+    pol = dict(N.BASE, **N.PSTAR); pol.pop('repool', None); pol.update(N.REAL)
+    pol.update(wrist=False, wrist_aim=True, cap=a.cap, hover=.04, stall_s=1.5, tuck_rise=.02, press=.008, speed=.015, back_v=.006, rim_stop=.015, exit_back=.02, land_rim=.035, land_centre=True)   # half speed (Rohan Nov 29: slower, key frames)   # robot (Nov 29 run): stop pushing when stalled, tuck while rising, press harder under the pile   # hover 4 cm (sim 6): lower = further from the bowl arm's claw over the wheel
+    pol.update(json.loads(a.opts))
+    if beans is not None:
+        tilt_now = float(rec['cam_bowl']['tilt_deg']) if 'cam_bowl' in rec else float(rec['est']['tilt'])   # vs the TABLE (two-camera), not the spoon base z (5 deg apart)
+        pocket = np.asarray(tb.low_point(), float)[:2]
+        # aim at the POCKET (the bowl model's low point, where the beans pool) once the bowl is tilted; the pile centre when flat
+        pol.update(_beans_xy=beans[:, :2], _target=pocket if tilt_now > 6. else pile_c[:2])
+        Q_ = beans[:, :2] - beans[:, :2].mean(0); w_, V_ = np.linalg.eigh(Q_.T @ Q_/len(Q_))
+        el_ = float(np.sqrt(w_[-1]/max(w_[0], 1e-12)))
+        rec['strip'] = dict(dir=np.round(V_[:, -1], 3).tolist(), elongation=round(el_, 2))
+        if el_ >= a.strip_min_ratio:     # Rohan Nov 30: an elongated strip -> aim at ITS centre and drag along it
+            pol.update(_target=pile_c[:2], _strip_dir=V_[:, -1])
+            sd_ = V_[:, -1]*np.sign(V_[:, -1] @ pile_c[:2]); u_ = pile_c[:2]/np.linalg.norm(pile_c[:2])
+            print(f'[trace] bean strip (RealSense SAM): elongation {el_:.1f}, {np.degrees(np.arctan2(u_[0]*sd_[1] - u_[1]*sd_[0], u_ @ sd_)):+.0f} deg '
+                  f'off the radial drag: aim at its centre ({pile_c[0]:.3f}, {pile_c[1]:+.3f}), drag along it (turn capped at {pol.get("strip_cap", 30.):.0f} deg)', flush=True)
+        else:
+            print(f'[trace] bean pile not elongated ({el_:.1f} < {a.strip_min_ratio}): no strip direction', flush=True)
+        print(f'[trace] aim: {"strip centre" if "_strip_dir" in pol else "pocket" if tilt_now > 6. else "pile centre"} (tilt {tilt_now:.1f} deg vs the table) ({pol["_target"][0]:.3f}, {pol["_target"][1]:+.3f}); '
+              f'pile centre {np.linalg.norm(pile_c[:2] - pocket)*1e3:.0f} mm from the pocket', flush=True)
+    pol['_land_ok'] = lambda q: arm_clear(np.asarray(q, float)) >= keep + .004   # landing spot / slide-back kept off the bowl arm
+    rec['policy'] = {k: v for k, v in pol.items() if not k.startswith('_')}
+    print(f'[trace] policy {json.dumps({k: v for k, v in pol.items() if not k.startswith("_")})}', flush=True)
+    if execute and not a.yes:
+        input('Enter to move: ')
+    KEYS = {'hover above the entry': '1_hover', 'aim:': '1b_aimed', 'sliding back': '2_landed', 'near wall': '3_slide_end',
+            'stopped at the bowl-arm keep-out': '3_slide_end', 'tracing the surface': '4_drag_start',
+            'tuck': '5_drag_end', 'wrist up': '5_drag_end', 'lift': '6_tucked'}
+    kdir = out/'keyframes'; kdir.mkdir(exist_ok=True)
+    wcam, burst = None, [None]
+    bdir = out/'burst'
+    clock = lambda: time.monotonic() - (sim.t0 or 0.)
 
-        def keyframe(tag):
-            """The RealSense frame (measured tip green, bowl model ring white) + a ZED snap from the server; the arm
-            holds its last command meanwhile."""
-            import cv2, threading, urllib.request
-            t_k = time.monotonic()
-            threading.Thread(target=lambda: urllib.request.urlopen(f'http://127.0.0.1:8765/snap?tag={out.name}_{tag}', timeout=10).read(),
-                             daemon=True).start()
-            try:
-                if burst[0] is not None and burst[0].latest is not None:     # streaming: the latest frame, no pause, no depth
-                    ob = dict(intrinsics=env.intrinsics, T_base_camera=env.T_base_camera); img = burst[0].latest.copy()
-                else:
-                    ob = env.get_cam_obs(); img = cv2.cvtColor(np.asarray(ob['rgb']), cv2.COLOR_RGB2BGR).copy()
-                px, _, _ = _px(ob)
-                th = np.linspace(0, 2*np.pi, 60)
-                cv2.polylines(img, [np.array([px(tb.center + tb.rim_radius*(np.cos(t)*tb.R[:, 0] + np.sin(t)*tb.R[:, 1])) for t in th])], True, (255, 255, 255), 1)
-                q_ = sim.arm_q(); tip_, R_ = ik.fk(q_)
-                cv2.circle(img, px(tip_), 4, (0, 255, 0), -1)
-                cv2.putText(img, f'{tag}  tip ({tip_[0]*1e3:.0f}, {tip_[1]*1e3:.0f}, {(tip_[2] - table_z)*1e3:.0f} mm up)', (8, 20),
-                            cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 255, 255), 1)
-                cv2.imwrite(str(kdir/f'{tag}.jpg'), img)
-                np.savez_compressed(kdir/f'{tag}.npz', q=q_, **({'depth': ob['depth']} if 'depth' in ob else {}))
-                rec.setdefault('keyframes', []).append(dict(tag=tag, t=round(t_k - (sim.t0 or t_k), 2), tip=np.round(tip_, 4).tolist()))
-            except Exception as e:
-                print(f'[key] {tag} failed: {e!r}', flush=True)
-            if wcam is not None:
-                wcam.save(kdir/f'{tag}_wrist.jpg')
-            sim.t_last = time.monotonic()            # the pause is not a control-loop overrun
-
-        def wrist_check():
-            """Over the bowl? SAM on the wrist frame just left and right of the dish; each region's mean colour vs this
-            run's references from the RealSense (bowl interior / table around the bowl). Either side table = a miss."""
-            import cv2, urllib.request
-            if wcam is None or wcam.frame is None or refs is None:
-                return None
-            f = wcam.frame.copy(); npz = kdir/'hover_wrist_rgb.npz'
-            np.savez(npz, rgb=cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
-            lab = cv2.cvtColor(f, cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(float)
-            out_ = []
-            for (u_, v_) in WRIST_PROBES:
-                with urllib.request.urlopen(f'http://127.0.0.1:8765/segment?npz={npz}&u={u_}&v={v_}', timeout=30) as r_:
-                    res_ = json.loads(r_.read())
-                m_ = np.load(res_['masks']); k_ = int(np.argmax(res_['scores']))
-                # colour only (Lab a, b): the wrist camera and the RealSense expose differently (lightness 137 vs 75 on
-                # the same red, Nov 30 17:14), and the median so a sticker or glare inside the bowl mask can't pull it
-                c_ = np.median(lab[m_[k_].ravel()], 0)
-                db, dt_ = np.linalg.norm((c_ - refs['bowl'])[1:]), np.linalg.norm((c_ - refs['table'])[1:])
-                out_.append(dict(px=[u_, v_], bowl=round(float(db), 1), table=round(float(dt_), 1), side='bowl' if db < dt_ else 'table'))
-            rec['wrist_check'] = out_
-            print(f'[key] wrist check at the hover: ' + ', '.join(f"{c['side']} (colour distance bowl {c['bowl']}, table {c['table']})" for c in out_), flush=True)
-            return all(c['side'] == 'bowl' for c in out_)
-
-        def say_key(s_):
-            print(f'[trace] {s_}', flush=True)
-            if s_.startswith('hover above the entry') and execute and wrist_check() is False:
-                keyframe('1_hover_MISS')
-                raise Stop('MISS: the wrist camera sees the table beside the dish at the hover (not over the bowl); not descending')
-            k_ = next((v for k, v in KEYS.items() if s_.startswith(k)), None)
-            if k_ is None and s_.startswith(('stalled', 'at the rim')):
-                k_ = '5a_stopped'
-            if k_ and execute:
-                keyframe(k_)
-            if k_ == '1_hover':
-                burst_start()
-        T = RealTracer(sim, tb, say=say_key, **pol)
-        T.wcam, T.kdir = wcam, kdir
+    def burst_start():                           # every frame of both cameras from the hover to the lift
+        if not execute or burst[0] is not None:
+            return
         try:
-            res = T.run()
-        except Stop as e:
-            res = dict(why=f'stopped: {e}')
-        except Exception as e:                      # any crash still lifts the spoon out below
-            import traceback; traceback.print_exc()
-            res = dict(why=f'crashed: {e!r}')
-        finally:
-            if execute:
-                q_now = real.hold_in_place(env, jaw)[:5]
-                cap.restore()
-            burst_stop()
-            if T.aim_log is not None:
-                rec['aim'] = T.aim_log
-        rec['result'] = {k: v for k, v in res.items() if not k.startswith('fate') and k not in ('captured', 'peak_on_dish',
-                         'at_wall_on_dish', 'after_pump_on_dish', 'after_tuck_on_dish', 'after_hold_on_dish', 'n')}
-        print('[trace] result ' + json.dumps({k: (round(v, 1) if isinstance(v, float) else v) for k, v in rec['result'].items()
-                                              if k in ('why', 'contact', 'relands', 'wall', 'drag_mm', 'phi_end_deg', 'rise_mm',
-                                                       'contact_z_err_mm', 'sag_mm', 'nose_down_end_deg', 'blocked_ticks')}), flush=True)
+            burst[0] = RSBurst(env.config['camera'], bdir, clock, log)
+        except Exception as e:
+            print(f'[key] no RealSense burst ({e!r})', flush=True)
+        if wcam is not None:
+            bdir.mkdir(exist_ok=True); wcam.clock = clock; wcam.burst = bdir
+        print('[key] burst recording on (every frame, both cameras)', flush=True)
+
+    def burst_stop():
+        n_rs = burst[0].close() if burst[0] is not None else 0
+        n_wr = wcam.n_burst if wcam is not None else 0
+        if wcam is not None:
+            wcam.burst = None
+        if burst[0] is not None or n_wr:
+            rec['burst'] = dict(dir=str(bdir), realsense=n_rs, wrist=n_wr)
+            print(f'[key] burst: {n_rs} RealSense + {n_wr} wrist frames in {bdir}', flush=True)
+        burst[0] = None
+    if execute:
+        try:
+            wcam = WristCam(out/'wrist.mp4')
+        except Exception as e:
+            print(f'[key] no wrist camera ({e!r})', flush=True)
+
+    def keyframe(tag):
+        """The RealSense frame (measured tip green, bowl model ring white) + a ZED snap from the server; the arm
+        holds its last command meanwhile."""
+        import cv2, threading, urllib.request
+        t_k = time.monotonic()
+        threading.Thread(target=lambda: urllib.request.urlopen(f'http://127.0.0.1:8765/snap?tag={out.name}_{tag}', timeout=10).read(),
+                         daemon=True).start()
+        try:
+            if burst[0] is not None and burst[0].latest is not None:     # streaming: the latest frame, no pause, no depth
+                ob = dict(intrinsics=env.intrinsics, T_base_camera=env.T_base_camera); img = burst[0].latest.copy()
+            else:
+                ob = env.get_cam_obs(); img = cv2.cvtColor(np.asarray(ob['rgb']), cv2.COLOR_RGB2BGR).copy()
+            px, _, _ = _px(ob)
+            th = np.linspace(0, 2*np.pi, 60)
+            cv2.polylines(img, [np.array([px(tb.center + tb.rim_radius*(np.cos(t)*tb.R[:, 0] + np.sin(t)*tb.R[:, 1])) for t in th])], True, (255, 255, 255), 1)
+            q_ = sim.arm_q(); tip_, R_ = ik.fk(q_)
+            cv2.circle(img, px(tip_), 4, (0, 255, 0), -1)
+            cv2.putText(img, f'{tag}  tip ({tip_[0]*1e3:.0f}, {tip_[1]*1e3:.0f}, {(tip_[2] - table_z)*1e3:.0f} mm up)', (8, 20),
+                        cv2.FONT_HERSHEY_SIMPLEX, .5, (0, 255, 255), 1)
+            cv2.imwrite(str(kdir/f'{tag}.jpg'), img)
+            np.savez_compressed(kdir/f'{tag}.npz', q=q_, **({'depth': ob['depth']} if 'depth' in ob else {}))
+            rec.setdefault('keyframes', []).append(dict(tag=tag, t=round(t_k - (sim.t0 or t_k), 2), tip=np.round(tip_, 4).tolist()))
+        except Exception as e:
+            print(f'[key] {tag} failed: {e!r}', flush=True)
+        if wcam is not None:
+            wcam.save(kdir/f'{tag}_wrist.jpg')
+        sim.t_last = time.monotonic()            # the pause is not a control-loop overrun
+
+    def wrist_check():
+        """Over the bowl? SAM on the wrist frame just left and right of the dish; each region's mean colour vs this
+        run's references from the RealSense (bowl interior / table around the bowl). Either side table = a miss."""
+        import cv2, urllib.request
+        if wcam is None or wcam.frame is None or refs is None:
+            return None
+        f = wcam.frame.copy(); npz = kdir/'hover_wrist_rgb.npz'
+        np.savez(npz, rgb=cv2.cvtColor(f, cv2.COLOR_BGR2RGB))
+        lab = cv2.cvtColor(f, cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(float)
+        out_ = []
+        for (u_, v_) in WRIST_PROBES:
+            with urllib.request.urlopen(f'http://127.0.0.1:8765/segment?npz={npz}&u={u_}&v={v_}', timeout=30) as r_:
+                res_ = json.loads(r_.read())
+            m_ = np.load(res_['masks']); k_ = int(np.argmax(res_['scores']))
+            # colour only (Lab a, b): the wrist camera and the RealSense expose differently (lightness 137 vs 75 on
+            # the same red, Nov 30 17:14), and the median so a sticker or glare inside the bowl mask can't pull it
+            c_ = np.median(lab[m_[k_].ravel()], 0)
+            db, dt_ = np.linalg.norm((c_ - refs['bowl'])[1:]), np.linalg.norm((c_ - refs['table'])[1:])
+            out_.append(dict(px=[u_, v_], bowl=round(float(db), 1), table=round(float(dt_), 1), side='bowl' if db < dt_ else 'table'))
+        rec['wrist_check'] = out_
+        print(f'[key] wrist check at the hover: ' + ', '.join(f"{c['side']} (colour distance bowl {c['bowl']}, table {c['table']})" for c in out_), flush=True)
+        return all(c['side'] == 'bowl' for c in out_)
+
+    def say_key(s_):
+        print(f'[trace] {s_}', flush=True)
+        # wrist check at the hover: OFF for now (Rohan Nov 30: 4 s, the aim probes cover it); the code stays above
+        # if s_.startswith('hover above the entry') and execute and wrist_check() is False:
+        #     keyframe('1_hover_MISS')
+        #     raise Stop('MISS: the wrist camera sees the table beside the dish at the hover (not over the bowl); not descending')
+        k_ = next((v for k, v in KEYS.items() if s_.startswith(k)), None)
+        if k_ is None and s_.startswith(('stalled', 'at the rim')):
+            k_ = '5a_stopped'
+        if k_ and execute:
+            keyframe(k_)
+        if k_ == '1_hover':
+            burst_start()
+    T = RealTracer(sim, tb, say=say_key, **pol)
+    T.wcam, T.kdir = wcam, kdir
+    try:
+        res = T.run()
+    except Stop as e:
+        res = dict(why=f'stopped: {e}')
+    except Exception as e:                      # any crash still lifts the spoon out below
+        import traceback; traceback.print_exc()
+        res = dict(why=f'crashed: {e!r}')
+    finally:
+        if execute:
+            q_now = real.hold_in_place(env, jaw)[:5]
+            cap.restore()
+        if T.aim_log is not None:
+            rec['aim'] = T.aim_log
+    rec['result'] = {k: v for k, v in res.items() if not k.startswith('fate') and k not in ('captured', 'peak_on_dish',
+                     'at_wall_on_dish', 'after_pump_on_dish', 'after_tuck_on_dish', 'after_hold_on_dish', 'n')}
+    print('[trace] result ' + json.dumps({k: (round(v, 1) if isinstance(v, float) else v) for k, v in rec['result'].items()
+                                          if k in ('why', 'contact', 'relands', 'wall', 'drag_mm', 'phi_end_deg', 'rise_mm',
+                                                   'contact_z_err_mm', 'sag_mm', 'nose_down_end_deg', 'blocked_ticks')}), flush=True)
+    try:                                        # the burst runs on through the lift (Nov 30: a fresh RealSense open for the
+                                                # 7_lifted keyframe cost ~3 s)
         if execute and sim.t0 is not None:          # out: straight up (if not already high), then back to the observe pose
             tip = ik.fk(q_now)[0]
             if tip[2] < table_z + height + .05:          # straight up (orientation may relax: an exact-orientation IK failed once)
@@ -843,20 +903,17 @@ def main():
                 for up in (.06, .05, .04, .03):
                     q_up, pe, ae = ik.solve(tip + [0, 0, up], R_[:, 0], R_[:, 2], q_now)
                     if pe < .005 and ae < 15:
-                        env.execute_path(np.array([q_now + f*(q_up - q_now) for f in np.linspace(0, 1, 11)]), .15, jaw)
+                        env.execute_path(np.array([q_now + f*(q_up - q_now) for f in np.linspace(0, 1, 11)]), a.down_speed, jaw)
                         print(f'[trace] up {up*100:.0f} cm', flush=True); keyframe('7_lifted'); break
                 else:
                     raise SystemExit('no pose straight above the spoon: holding where it is (experiments/few_beans/spoon_out.py)')
-            move(real.route(clear, env.get_arm_joint_positions(), q_obs, limits, rc['transit_clearance'], route_clear))
-            print('[trace] back at the observe pose', flush=True)
-        if wcam is not None:
-            wcam.close()
     finally:
-        if cap is not None and execute and cap.fraction < 1:
-            cap.restore()
-        (out/'trace_log.json').write_text(json.dumps(log))
-        (out/'run.json').write_text(json.dumps(rec, indent=1, default=str))
-        print(f'[done] logs in {out.relative_to(ROOT)}', flush=True)
+        burst_stop()
+    if execute and sim.t0 is not None:
+        move(real.route(clear, env.get_arm_joint_positions(), q_obs, limits, rc['transit_clearance'], route_clear))
+        print('[trace] back at the observe pose', flush=True)
+    if wcam is not None:
+        wcam.close()
 
 
 if __name__ == '__main__':

@@ -37,7 +37,8 @@ DEF = dict(alpha=35., press=.003, speed=.03, cap=.3, wrist=True, dt=.02, hover=.
            phi_mode='meas', phi_rate=.5, rise_flat=.02, flat_end=0.,    # travel direction from measured motion, or 'est': bowl shape + slow offset (rad/s); 'fixed' (with turn=0): the landing slope, never turned (Rohan Nov 29: keep it flat, go straight across); 'plane': travel/press/pitch in the estimated bowl-bottom plane, pitch flattens from alpha to flat_end deg over rise_flat m above it
            speed2=None, speed2_at=-.02,     # speed once the lip is within speed2_at (m, along the heading) of the estimated pool
            dither_amp=0., dither_hz=4., dither_s=1.,   # forward-back shake when first blocked
-           lift1=.012, lift2=.03,
+           lift1=.012, lift2=.03, lift_s=2.,  # lift: lift1 m/s for the first 40 % of lift_s s, lift2 after (Rohan Nov 30: faster: shorter lift_s, faster lift1/2)
+           wrist_up_rate=30.,               # deg/s, the wrist-up turn after the drag (pitch: the beans fall to the dish centre)
            nose_hold=None, wall_stop=65.,   # ladle: once the dish is nose_hold deg nose-down keep THAT, slide the lip up the wall to wall_stop deg
            hold_s=0.,                       # wait there (beans roll back into the dish) before leaving the wall
            pitch_rate=60., ds_max=.025,
@@ -54,6 +55,7 @@ DEF = dict(alpha=35., press=.003, speed=.03, cap=.3, wrist=True, dt=.02, hover=.
            ride=False, ride_v=.015, ride_nd=-35., ride_s=8., ride_top=.01, ride_out=.10, ride_react='retreat',   # exit up the wall (Rohan Nov 29), see run()
              # trace: no progress for stall_s s -> the wall; tuck: rise (m/s) instead of pressing   # land near the bowl centre (back_off m past it), slide BACK
                                             # to the near wall until it stalls, trace forward from there (Rohan, Nov 29)
+           strip_cap=30.,                   # robot: with _strip_dir (the RealSense bean strip), turn the drag onto it by up to this (deg)
            line_cap=0.,                     # robot, with wrist_aim: drag ALONG the bean line the wrist camera sees, turned off the spoon
                                             # axis by up to line_cap deg, leading with the matching rim point (set_blade), its edge flush
                                             # with the surface (Rohan Nov 29); 0 = straight out along the spoon
@@ -300,6 +302,10 @@ class Tracer:
             psi = float(np.clip(np.arctan2(dC @ wv, dC @ u), -np.radians(o['psi_max']), np.radians(o['psi_max'])))
         elif isinstance(o['blade'], (int, float)):
             psi = float(np.radians(o['blade']))*(1. if dC @ wv >= 0 else -1.)
+        if o.get('_strip_dir') is not None:                         # robot: drag ALONG the measured bean strip (Rohan Nov 30),
+            sd = np.asarray(o['_strip_dir'], float)[:2]; sd = sd/np.linalg.norm(sd)*(1. if sd @ u >= 0 else -1.)   # turned at most strip_cap
+            psi = float(np.clip(np.arctan2(sd @ wv, sd @ u), -np.radians(o['strip_cap']), np.radians(o['strip_cap'])))
+            res['strip_off_deg'] = round(float(np.degrees(np.arctan2(sd @ wv, sd @ u))), 1)
         res['psi_deg'] = float(np.degrees(psi)); side = abs(psi) > np.radians(3.)
         if side:
             self.lead_with(psi, T, wv)
@@ -411,7 +417,7 @@ class Tracer:
             p, q_cmd, q, tm, tc = self.aim(p, a_t, q_cmd, u3)
             E = p[:2].copy(); res['aim'] = self.aim_log
             b_ = (self.aim_log or {}).get('beta_deg')
-            if o['line_cap'] > 0 and b_ is not None and abs(b_) >= 3. and not side:   # turn onto the bean line, a bit at a time
+            if o['line_cap'] > 0 and b_ is not None and abs(b_) >= 3. and not side and o.get('_strip_dir') is None:   # the RealSense strip wins over the wrist line   # turn onto the bean line, a bit at a time
                 u_r, n_r = u.copy(), 8
                 for j in range(1, n_r + 1):
                     ps_ = np.radians(b_)*j/n_r
@@ -736,8 +742,8 @@ class Tracer:
             e3 = np.eye(len(q_cmd))[3]
             nd = lambda qq: -(self.fk(qq)[1] @ self.fs)[2]
             sg = 1. if nd(q_cmd + .01*e3) < nd(q_cmd) else -1.
-            for _ in range(int(o['wrist_up']/30./dt)):              # 30 deg/s
-                q_cmd = q_cmd + sg*np.radians(30.)*dt*e3
+            for _ in range(int(o['wrist_up']/o['wrist_up_rate']/dt)):
+                q_cmd = q_cmd + sg*np.radians(o['wrist_up_rate'])*dt*e3
                 q, tm, tc = self.tick(q_cmd)
         else:
             self.say('tuck')
@@ -764,18 +770,19 @@ class Tracer:
         p = tm.copy()                                                # from where the lip IS (not the pressed-in command): no jolt
         lv = np.radians(((o['nose_hold'] if ladle else o['level']) - 7.) if o['carry'] is None or o['tuck_s'] <= 0 else o['carry'])
         a_k = self.fk(q_cmd)[1] @ self.fs if o['wrist_up'] > 0 else np.cos(lv)*u3 - np.sin(lv)*zhat   # wrist up: lift as the dish is
-        for k in range(int(2./dt)):                                  # straight up first (slowly), back only once clear
-            if k == int(.8/dt):
+        t1, t2 = .4*o['lift_s'], .6*o['lift_s']                    # default 0.8 s + 1.2 s
+        for k in range(int((t1 + t2)/dt)):                           # straight up first (slowly), back only once clear
+            if k == int(t1/dt):
                 self.cap(1.)                                         # full torque only once clear of the bowl
-            p[2] += (o['lift1'] if k*dt < .8 else o['lift2'])*dt
-            if k*dt < .8 and o['exit_back'] > 0:              # robot: away from the wall WHILE rising (straight up hooked the far rim, Nov 29)
-                p[:2] -= o['exit_back']/(.8/dt)*u
-            if k*dt >= .8:
-                p[:2] -= o['back']/(1.2/dt)*u
+            p[2] += (o['lift1'] if k*dt < t1 else o['lift2'])*dt
+            if k*dt < t1 and o['exit_back'] > 0:              # robot: away from the wall WHILE rising (straight up hooked the far rim, Nov 29)
+                p[:2] -= o['exit_back']/(t1/dt)*u
+            if k*dt >= t1:
+                p[:2] -= o['back']/(t2/dt)*u
             q_cmd, _ = self.solve(p, a_k, q_cmd)
             q, tm, tc = self.tick(q_cmd)
         self.cap(1.)
-        for _ in range(int(.8/dt)):
+        for _ in range(int(.4*o['lift_s']/dt)):                     # settle (0.8 s by default)
             self.tick(q_cmd)
         res['captured'] = on_dish(s); res['fate_end'] = fates(s, self.o.get('_alive'))
         g = np.array(res.pop('gap_mm') or [np.nan])

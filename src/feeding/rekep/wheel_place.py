@@ -23,6 +23,13 @@ def stage3_subgoal_constraint1(end_effector, keypoints):
 def stage3_subgoal_constraint2(end_effector, keypoints):
     """Bowl opening axis at the target tilt and low-side direction."""
     return np.linalg.norm(keypoints[3] - keypoints[2] - (keypoints[7] - keypoints[4]))
+def stage3_subgoal_constraint3(end_effector, keypoints):
+    """Wheel axle turned about the table normal by the requested azimuth (horizontal parts): the wheel spins in the
+    jaws, so the low side only turns if the AXLE turns (Rohan, Nov 30 run 8: a rigid-bowl solve turned the lean with
+    lift/elbow and the pan moved 2.7 deg)."""
+    up = (keypoints[5] - keypoints[4]) / .1
+    a = keypoints[1] - keypoints[0]; g = keypoints[8] - keypoints[4]
+    return np.linalg.norm((a - (a @ up)*up) - (g - (g @ up)*up))
 ### stage 3 path constraints
 def stage3_path_constraint1(end_effector, keypoints):
     """Wheel stays grasped."""
@@ -89,7 +96,7 @@ def registration(pose, tilt, azimuth_offset):
     return centre, axis, up, d, body, target_axis
 
 
-def solve(A, q_from, pose, xy_spoon, tilt, azimuth_offset):
+def solve(A, q_from, pose, xy_spoon, tilt, azimuth_offset, path_tol=.003):
     from .. import bowl_arm as BA
     centre, axis, up, d, body, target_axis = registration(pose, tilt, azimuth_offset)
     q_from = np.asarray(q_from, float)[:5]
@@ -111,14 +118,28 @@ def solve(A, q_from, pose, xy_spoon, tilt, azimuth_offset):
     origin = centre - (centre @ up + d)*up
     Tg = A.kin.T_base_gripper(np.r_[q_from, A.jaw_hold])
     axle = .1*Tg[:3, 2]
+    # the requested axle: the current one turned about the table normal by the azimuth (same sign as the low side).
+    # Arm-frame `up` vs the camera-frame table normal of `registration`: both point up, so the sense matches
+    # (a rotation by +az about up turns the low side +az).
+    axle_goal = Rotation.from_rotvec(np.deg2rad(azimuth_offset)*up/np.linalg.norm(up)).apply(axle)
     kp = np.vstack([Tg[:3, 3], Tg[:3, 3]+axle, centre, centre+.1*axis,
                     origin, origin+.1*up, target, origin+.1*target_axis,
-                    origin+rotation@axle, origin+.1*axis, origin+axle, body])
+                    origin+axle_goal, origin+.1*axis, origin+axle, body])
     mov = np.r_[[True]*4, [False]*7, [True]*len(body)]
     fs = load_functions_from_txt(PROGRAM.split('### stage 3 sub-goal constraints')[1].split('### stage 3 path')[0], lambda i: 0.)
     fp = load_functions_from_txt(PROGRAM.split('### stage 3 path constraints')[1].split('grasp_keypoints')[0], lambda i: 0.)
     config = get_config(); sub, path = WS._solvers(A, config)
-    qs, ds = sub.solve(q_from, A.jaw_hold, kp, mov, fs, fp, False, None, initial_guess=q_from)
+    # seeds: the current joints, and the pan turned by the azimuth (+pan = clockwise from above = negative azimuth).
+    # SLSQP from the current joints alone stalled at pan -1.5 deg on a -30 deg turn (run 9, Nov 30)
+    seeds = [q_from] + ([np.r_[q_from[0] - np.deg2rad(azimuth_offset), q_from[1:]]] if abs(azimuth_offset) > 1 else [])
+    best = None
+    for q0_ in seeds:
+        qs_, ds_ = sub.solve(q_from, A.jaw_hold, kp, mov, fs, fp, False, None, initial_guess=q0_)
+        T_ = A.kin.T_base_gripper(np.r_[qs_, A.jaw_hold])
+        e_ = max(f(k[0], k) for k in [transform_keypoints(T_ @ np.linalg.inv(Tg), kp, mov)] for f in fs)
+        if best is None or (ds_['success'], -e_) > (best[1]['success'], -best[2]):
+            best = (qs_, ds_, e_)
+    qs, ds = best[:2]
     dense, dp = path.solve(q_from, qs, A.jaw_hold, kp, mov, fp, from_scratch=False)
     dense = interpolate_path(np.vstack([q_from, dense]), config['path_solver']['interpolate_step_rad'])
 
@@ -130,8 +151,8 @@ def solve(A, q_from, pose, xy_spoon, tilt, azimuth_offset):
     costs = np.array([[f(k[0], k) for f in fp] for k in states])
     errors = [f(states[-1][0], states[-1]) for f in fs]
     clr = min(float(np.min(A.kin.clearances(np.r_[q, A.jaw_hold]))) for q in dense)
-    ok = bool(ds['success'] and dp['success'] and max(errors) <= .003 and costs.max() <= .003 and clr >= 0)
-    return dict(ok=ok, q=qs, path=dense, position_error_m=float(errors[0]), clearance_m=clr,
+    ok = bool(ds['success'] and dp['success'] and max(errors) <= .003 and costs.max() <= path_tol and clr >= 0)
+    return dict(ok=ok, q=qs, axle_error_m=float(errors[2]) if len(errors) > 2 else 0., path=dense, position_error_m=float(errors[0]), clearance_m=clr,
                 path_constraint_max_m=float(costs.max()), subgoal_success=bool(ds['success']),
                 path_success=bool(dp['success']), target_spoon_xyz=target_s,
                 target_axis_spoon=S[:3, :3] @ target_axis)

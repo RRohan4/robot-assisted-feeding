@@ -309,6 +309,125 @@ def snap(tag, q=None):
     return dict(saved=tag)
 
 
+PROFILE = json.loads((ROOT/json.loads((ROOT/'config/scoop_real.json').read_text())['bowl_profile']).read_text())
+
+
+def _tag_mask(bgr):
+    """AprilTag (36h11) pixels grown by half a side (the tag in the bowl reads as texture to SAM): as real_trace.tag_mask."""
+    A = cv2.aruco
+    g = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    det = A.ArucoDetector(A.getPredefinedDictionary(A.DICT_APRILTAG_36h11), A.DetectorParameters())
+    M = np.zeros(g.shape, np.uint8)
+    for s in (1, 2):
+        cs, ids, _ = det.detectMarkers(cv2.resize(g, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC) if s > 1 else g)
+        for cc in cs:
+            q = cc[0]/s; ctr = q.mean(0)
+            cv2.fillPoly(M, [np.round(ctr + (q - ctr)*2.).astype(np.int32)], 1)
+    return M.astype(bool)
+
+
+def _axis_dir(P, up):
+    """Principal direction (unit, in the table plane) and elongation sqrt(l1/l2) of points P."""
+    Q = P - P.mean(0); Q = Q - np.outer(Q @ up, up)
+    w, V = np.linalg.eigh(Q.T @ Q/len(Q))
+    return V[:, -1], float(np.sqrt(w[-1]/max(w[-2], 1e-12)))
+
+
+def strip(qs):
+    """The bean strip (Rohan Nov 30: drag ALONG it, place the bowl so it lies on the spoon's drag line). Bowl-arm frame;
+    uses the last /bowl pose (call /bowl first).
+    predicted: the tilted bowl's inner surface (profile, camera rim centre + axis) sampled on a (radius, angle) grid;
+    the lowest point and the band within `depth` m above it (the beans fill the trough along the low wall; at a tilt
+    it lies along the rim's tangent there). Rough by design: the camera measurement wins.
+    measured: SAM on a fresh RealSense frame, prompted on a grid inside the rim's image; the most textured pile-sized
+    mask (one blob, inside the rim and below its plane: the same rule as real_trace.pile); its 3-D points' principal
+    axis in the table plane."""
+    r = BOWL_LAST.get('r')
+    if r is None:
+        raise ValueError('no bowl pose: call /bowl first')
+    Rr = BOWL.T_arm_rs[:3, :3]
+    up = Rr @ np.asarray(r['table'][0], float); up /= np.linalg.norm(up); up *= np.sign(up[2]) if up[2] else 1.
+    c = np.asarray(r['rim_centre_arm'], float); n = np.asarray(r['axis_arm'], float); n /= np.linalg.norm(n)
+    n *= np.sign(n @ up)                                      # out of the opening
+    n_now = n
+    if qs.get('pool_tilt'):                                   # the beans pooled at a higher tilt (45 cmd, then lowered): same low side, that tilt
+        lo_ = n - (n @ up)*up
+        if np.linalg.norm(lo_) > 1e-3:
+            th_ = np.radians(float(qs['pool_tilt'])); n = np.cos(th_)*up + np.sin(th_)*lo_/np.linalg.norm(lo_)
+    e1 = np.cross(n, [1., 0, 0] if abs(n[0]) < .9 else [0, 1., 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(n, e1)
+    rh = np.array(PROFILE['inner_rh'], float); rh = rh[np.argsort(rh[:, 0])]
+    scale = float(r.get('bowl_scale', 1.)) if qs.get('scale') else 1.
+    rho = np.linspace(0, rh[-1, 0], 80); h = np.interp(rho, rh[:, 0], rh[:, 1])
+    phi = np.radians(np.arange(0, 360, 2.))
+    RHO, PHI = np.meshgrid(rho, phi); Hh = np.meshgrid(h, phi)[0]
+    X = c + scale*(RHO[..., None]*(np.cos(PHI)[..., None]*e1 + np.sin(PHI)[..., None]*e2) + Hh[..., None]*n)
+    z = X @ up; X, z = X.reshape(-1, 3), z.ravel()
+    depth = float(qs.get('depth', .008))                       # ~ one bean layer
+    band = X[z < z.min() + depth]
+    p_dir, p_ratio = _axis_dir(band, up)
+    low = n - (n @ up)*up
+    pred = dict(lowest=np.round(X[np.argmin(z)], 4).tolist(), centre=np.round(band.mean(0), 4).tolist(),
+                dir=np.round(p_dir, 4).tolist(), ratio=round(p_ratio, 2), depth_m=depth,
+                low_side=np.round(low/max(np.linalg.norm(low), 1e-9), 4).tolist())
+    pred['tilt_deg'] = round(float(np.degrees(np.arccos(np.clip(n @ up, -1, 1)))), 1)
+    out = dict(predicted=pred, tilt_deg=r['tilt_deg'])
+    # ---- measured
+    if RS is None:
+        out['measured'] = None; out['why'] = 'RealSense released'; return out
+    t_ = time.time()
+    bgr, D_ = RS.capture()
+    cam = CAL['realsense']; H_, W_ = D_.shape
+    th = np.linspace(0, 2*np.pi, 72, endpoint=False)
+    rim_r = float(PROFILE['rim_inner_diameter_m'])/2*scale
+    n = n_now; e1 = np.cross(n, [1., 0, 0] if abs(n[0]) < .9 else [0, 1., 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(n, e1)
+    ring = cam.project(c + rim_r*(np.cos(th)[:, None]*e1 + np.sin(th)[:, None]*e2))[0].astype(np.int32)
+    E = np.zeros((H_, W_), np.uint8); cv2.fillPoly(E, [ring], 1); E = E.astype(bool)
+    gv, gu = np.mgrid[0:H_:12, 0:W_:12]; sel = E[gv, gu]
+    g_ = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(float)
+    grad = np.hypot(cv2.Sobel(g_, cv2.CV_64F, 1, 0), cv2.Sobel(g_, cv2.CV_64F, 0, 1))
+    TAG = _tag_mask(bgr)
+    MS, _ = sam_points(bgr, np.c_[gu[sel], gv[sel]])
+    best, best_h = None, 40.                                   # below 40 = bare bowl (11-24), beans 58-75 (Nov 29)
+    for ms_ in MS:
+        for m_ in ms_:
+            if not 150 < m_.sum() < 6000 or (m_ & TAG).sum() > .2*m_.sum():
+                continue
+            v3, u3 = np.nonzero(m_ & (D_ > 0))
+            if len(v3) < 100:
+                continue
+            L3 = cam.point(np.c_[u3, v3], D_[v3, u3]) - c
+            L3 = np.c_[L3 @ e1, L3 @ e2, L3 @ n]
+            if np.mean(np.hypot(L3[:, 0], L3[:, 1]) < rim_r - .005) < .9 or np.mean(L3[:, 2] < -.005) < .9:
+                continue
+            k_, _, st_, _ = cv2.connectedComponentsWithStats(m_.astype(np.uint8))
+            if st_[1:, cv2.CC_STAT_AREA].max() < .9*m_.sum():
+                continue
+            h_ = float(grad[cv2.erode(m_.astype(np.uint8), np.ones((5, 5))) > 0].mean())
+            if h_ > best_h:
+                best, best_h = m_, h_
+    if best is None:
+        out['measured'] = None; out['why'] = 'no pile-sized textured SAM mask inside the rim'
+    else:
+        vv, uu = np.nonzero(best & (D_ > 0))
+        P = cam.point(np.c_[uu, vv], D_[vv, uu])
+        m_dir, m_ratio = _axis_dir(P, up)
+        ang = float(np.degrees(np.arccos(min(1., abs(m_dir @ p_dir)))))
+        out['measured'] = dict(centre=np.round(np.median(P, 0), 4).tolist(), dir=np.round(m_dir, 4).tolist(),
+                               ratio=round(m_ratio, 2), px=int(best.sum()), texture=round(best_h, 1),
+                               vs_predicted_deg=round(ang, 1),
+                               vs_predicted_mm=round(float(np.linalg.norm(np.median(P, 0) - band.mean(0))*1e3), 1))
+        img = bgr.copy(); img[best] = (.5*img[best] + .5*np.array([255, 255, 0])).astype(np.uint8)
+        cv2.polylines(img, [ring], True, (255, 255, 255), 1)
+        for C_, d_, col in ((np.median(P, 0), m_dir, (0, 255, 255)), (band.mean(0), p_dir, (255, 0, 255))):
+            a_, b_ = cam.project(np.array([C_ - .05*d_, C_ + .05*d_]))[0].astype(int)
+            cv2.line(img, tuple(a_), tuple(b_), col, 2)
+        cv2.imwrite(str(OUT/f'strip_{qs.get("tag", "live")}.jpg'), img)
+    out['seconds'] = round(time.time() - t_, 2)
+    log(f"[strip] predicted dir {pred['dir']} ratio {pred['ratio']}; measured "
+        f"{'none' if out['measured'] is None else (out['measured']['dir'], out['measured']['ratio'], out['measured']['vs_predicted_deg'])}")
+    return out
+
+
 def rs_switch(on):
     """Release (on=0) / re-take (on=1) the RealSense without restarting: scoop_real.py opens it itself."""
     global RS
@@ -347,6 +466,8 @@ class H(BaseHTTPRequestHandler):
                 res = bowl(qs)
             elif u.path == '/rs':
                 res = rs_switch(qs.get('on', '1') not in ('0', 'off', 'false'))
+            elif u.path == '/strip':
+                res = strip(qs)
             elif u.path == '/segment':
                 res = segment(qs)
             elif u.path == '/snap':

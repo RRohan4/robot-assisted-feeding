@@ -86,11 +86,18 @@ ap.add_argument('--down-slow-mm', type=float, default=15., help='grip: the last 
 ap.add_argument('--lift-speed', type=float, default=.06)
 ap.add_argument('--place-xy', type=float, nargs=2, default=[.394, -.026], help='place: bowl rim centre target, SPOON-arm frame (m); default = good run 141234')
 ap.add_argument('--place-tilt', type=float, default=None, help='place: bowl tilt vs the table at the target (deg, camera metric); default = keep the measured tilt')
+ap.add_argument('--place-pan', type=float, default=0., help='place: first turn the pan by this much (deg, + = clockwise from above), a plain joint move, NOT ReKep (Rohan, Nov 30: "just literally pan 30 degrees"); the camera rounds then bring the bowl to --place-xy')
+ap.add_argument('--place-pan-ref', type=float, default=52.9, help='place: --place-pan is measured from this pan (model deg; the pan of the earlier demo placements, run 10 22:5x): the target is ref + place-pan, and a pan already there or past it does not move (Rohan, Nov 30: "30 degrees from before, not literally add 30")')
+ap.add_argument('--place-path-tol', type=float, default=.003, help='place: path constraint tolerance (m); Rohan Nov 30: 5 mm to drag the bowl farther')
 ap.add_argument('--place-az', type=float, default=0., help='place: low-side turn vs the measured low side (deg)')
 ap.add_argument('--place-max', type=float, default=.04, help='place: largest move per round (m)')
 ap.add_argument('--place-tol', type=float, default=.006, help='place: done when the camera centre is this close (m)')
 ap.add_argument('--place-rounds', type=int, default=2, help='place: measure / solve / move rounds')
 ap.add_argument('--dry-run', action='store_true', help='place: solve from the camera pose, do not move')
+ap.add_argument('--place-strip', action='store_true', help='place: put the BEAN STRIP on the spoon\'s drag line (radial from the spoon '
+                'arm base: the trace drags radially) instead of the bowl centre on --place-xy (Rohan Nov 30); /strip on the server')
+ap.add_argument('--strip-move-max', type=float, default=.08, help='place-strip: farthest the bowl target may go from --place-xy (m)')
+ap.add_argument('--strip-min-ratio', type=float, default=1.5, help='place-strip: a strip only if this elongated (else: --place-xy)')
 a = ap.parse_args()
 
 SERVER = 'http://127.0.0.1:8765'
@@ -658,23 +665,96 @@ try:
             n_, nt_ = np.asarray(p_['axis'], float), np.asarray(p_['table'][0], float)
             tilt_ = float(np.degrees(np.arccos(abs(n_ @ nt_)/np.linalg.norm(n_)/np.linalg.norm(nt_))))
             return p_, c_s, tilt_
+        c0_ = np.array(a.place_xy, float)
+
+        def strip_target(c_s, rnd):
+            """Bowl-centre target (spoon frame) that puts the bean strip on a radial line from the spoon base (the drag
+            line) with the bowl as near --place-xy as that allows; the strip's offset in the bowl is measured now and
+            kept (the place keeps the tilt). None: no elongated strip."""
+            pt_ = json.loads(STATE.read_text()).get('pool_cam_deg')
+            sj = server(f'/strip?tag=place{rnd}' + (f'&pool_tilt={pt_}' if pt_ else ''))
+            m_, p_ = sj.get('measured'), sj['predicted']
+            print(f'[strip] predicted (pool tilt {p_["tilt_deg"]} deg): dir {p_["dir"][:2]}, elongation {p_["ratio"]}; measured: '
+                  + ('none (' + sj.get('why', '') + ')' if m_ is None else f'dir {m_["dir"][:2]}, elongation {m_["ratio"]}, '
+                     f'{m_["vs_predicted_deg"]} deg / {m_["vs_predicted_mm"]} mm from the prediction'), flush=True)
+            use = m_ if m_ is not None and m_['ratio'] >= a.strip_min_ratio else None
+            if use is None:
+                print(f'[strip] no elongated strip measured (min {a.strip_min_ratio}): bowl to --place-xy', flush=True)
+                return None
+            S = S_[:3, :3] @ np.asarray(use['centre']) + S_[:3, 3]
+            t = (S_[:3, :3] @ np.asarray(use['dir']))[:2]; t /= np.linalg.norm(t); t *= np.sign(t @ S[:2]) or 1.
+            r_ = float(t @ (c0_ - c_s[:2] + S[:2]))                # strip centre on the line through the base along t,
+            new = c_s[:2] + r_*t - S[:2]                            # bowl as close to place-xy as that allows
+            d_ = new - c0_
+            if np.linalg.norm(d_) > a.strip_move_max:
+                new = c0_ + d_*a.strip_move_max/np.linalg.norm(d_)
+            ang = lambda P: float(np.degrees(np.arccos(np.clip(abs(t @ P/np.linalg.norm(P)), -1, 1))))
+            print(f'[strip] strip centre ({S[0]*1e3:.0f}, {S[1]*1e3:.0f}) mm, {ang(S[:2]):.0f} deg off the radial drag; bowl '
+                  f'target ({new[0]*1e3:.0f}, {new[1]*1e3:.0f}) mm ({np.linalg.norm(new - c0_)*1e3:.0f} mm from place-xy) -> '
+                  f'{ang(S[:2] + new - c_s[:2]):.0f} deg off', flush=True)
+            return new
+        if a.place_pan:
+            # NOT ReKep (flagged): one plain pan move, every other joint held at its plan value
+            q1_ = q_plan.copy(); q1_[0] = np.deg2rad(a.place_pan_ref + a.place_pan)
+            if (q1_[0] - q_plan[0])*np.sign(a.place_pan) <= np.deg2rad(1.):
+                print(f'[place] pan already at {np.degrees(q_plan[0]):.1f} deg, at or past the target '
+                      f'{a.place_pan_ref + a.place_pan:.1f} ({a.place_pan:+.0f} from {a.place_pan_ref:.1f}): no turn', flush=True)
+                q1_ = None
+        if a.place_pan and q1_ is not None:
+            if not A_.lim[0, 0] + .01 <= q1_[0] <= A_.lim[0, 1] - .01:    # run 11: started at 78 deg -> 108 > 102.8
+                q1_[0] = np.clip(q1_[0], A_.lim[0, 0] + .01, A_.lim[0, 1] - .01)
+                print(f'[place] pan turn {a.place_pan:+.0f} deg would leave the pan range '
+                      f'{np.round(np.degrees(A_.lim[0]), 1).tolist()} deg: turning only to {np.degrees(q1_[0]):.1f} '
+                      f'({np.degrees(q1_[0] - q_plan[0]):+.1f} deg)', flush=True)
+            cmd = np.linspace(q_plan, q1_, max(2, int(abs(np.degrees(q1_[0] - q_plan[0]))) + 1)) + comp_in
+            if a.loose_roll > 0:
+                cmd[:, 4] += io.q()[4] - cmd[0, 4]
+            cmd[:, 4] = np.clip(cmd[:, 4], A_.lim[4, 0] + .005, A_.lim[4, 1] - .005)
+            print(f'[place] NOT ReKep: plain pan turn {np.degrees(q1_[0] - q_plan[0]):+.1f} deg ({np.degrees(q_plan[0]):.1f} -> '
+                  f'{np.degrees(q1_[0]):.1f}), other joints held', flush=True)
+            io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.25 if a.loose_roll > 0 else .12, check=slip_check,
+                      max_speed=max(.3, a.lift_speed), track=range(4) if a.loose_roll > 0 else None)
+            slip_check(); time.sleep(.4)
+            q_plan = q1_
+            st_ = json.loads(STATE.read_text()); st_.update(q_plan=q_plan.tolist()); STATE.write_text(json.dumps(st_))
+            print(f'[place] pan turned; jaw {jaw_pct():.1f} %', flush=True)
         for rnd in range(a.place_rounds + 1):
             pose_, c_s, tilt_m = measure()
+            if a.place_strip:
+                try:
+                    tgt = strip_target(c_s, rnd)
+                except Exception as e:
+                    print(f'[strip] failed ({e!r}): bowl to --place-xy', flush=True); tgt = None
+                tgt = c0_ if tgt is None else tgt
             err = tgt - c_s[:2]
             print(f'[place] round {rnd}: CAMERA bowl centre ({c_s[0]*1e3:.0f}, {c_s[1]*1e3:.0f}) mm (spoon frame), tilt '
                   f'{tilt_m:.1f} deg (estimator {pose_.get("tilt_deg", float("nan")):.1f}); target ({tgt[0]*1e3:.0f}, '
                   f'{tgt[1]*1e3:.0f}); off by {np.linalg.norm(err)*1e3:.0f} mm', flush=True)
-            if np.linalg.norm(err) <= a.place_tol or rnd == a.place_rounds:
+            if (np.linalg.norm(err) <= a.place_tol and not (rnd == 0 and a.place_az)) or rnd == a.place_rounds:   # a low-side turn always moves once
                 break
             step_xy = c_s[:2] + err*min(1., a.place_max/np.linalg.norm(err))
             tilt_goal = tilt_m if a.place_tilt is None else a.place_tilt
             t0_ = time.time()
-            res = WP.solve(A_, q_plan, pose_, step_xy, tilt_goal, a.place_az if rnd == 0 else 0.)
+            res = WP.solve(A_, q_plan, pose_, step_xy, tilt_goal, a.place_az if rnd == 0 else 0., path_tol=a.place_path_tol)
+            for _k in range(2 if a.place_strip else 0):            # strip target out of reach: a shorter step that way
+                if res['ok']:
+                    break
+                step_xy = c_s[:2] + (step_xy - c_s[:2])/2
+                print(f'[strip] ReKep place not OK: halving the step to ({step_xy[0]*1e3:.0f}, {step_xy[1]*1e3:.0f})', flush=True)
+                res = WP.solve(A_, q_plan, pose_, step_xy, tilt_goal, 0., path_tol=a.place_path_tol)
+            if a.place_strip and not res['ok']:
+                print('[strip] no placement toward the strip target: staying here (the trace turns the drag)', flush=True)
+                break
             m_ = WT.margins_deg(res['path'], A_.lim)
             print(f'[place] ReKep solve {time.time()-t0_:.1f} s: {"OK" if res["ok"] else "NOT OK"}; to ({step_xy[0]*1e3:.0f}, '
                   f'{step_xy[1]*1e3:.0f}) tilt {tilt_goal:.1f}; pos err {res["position_error_m"]*1e3:.1f} mm, path cost '
                   f'{res["path_constraint_max_m"]*1e3:.1f} mm, clearance {res["clearance_m"]*1e3:.0f} mm, margin {m_.min():.1f} deg, '
                   f'joints move {np.round(np.degrees(res["q"] - q_plan), 1).tolist()} deg', flush=True)
+            if not res['ok'] and rnd > 0 and np.linalg.norm(err) <= .015:
+                # Nov 30 (run 2 of the demos): a 7 mm touch-up after a good first move failed on path cost 3.7 mm and
+                # stopped the run; the bowl is already placed, so keep it where it is and go on
+                print(f'[place] touch-up not OK; already within {np.linalg.norm(err)*1e3:.0f} mm: keeping this placement', flush=True)
+                break
             if not res['ok']:
                 raise SystemExit('[place] ReKep placement not OK: not moving, holding')
             if a.dry_run:
