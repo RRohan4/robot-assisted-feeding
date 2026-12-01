@@ -38,6 +38,7 @@ ap.add_argument('--droop-comp', action='store_true', help='stilt: after each ste
                 'shortfall (servo droop under load; clipped to 4 deg per joint). A servo-level correction, NOT ReKep')
 ap.add_argument('--stage', type=int, default=1, help='rtilt: 1 = tilt to theta1, 2 = theta1 -> theta2')
 ap.add_argument('deg', nargs='?', type=float, default=10.)
+ap.add_argument('--arm-pi', type=int, nargs=2, metavar=('P', 'I'), help='servo P and I gains on pan/lift/elbow/flex, set right after the bus opens (wrist roll and jaw untouched). Stock is P16 I0; P32 I1 cut the shoulder sag 3.6 -> 0.3 deg in outputs/hardware_tracking (Rohan Nov 30: stiffer orange arm, integral term). RAM only: back to stock at power-off')
 ap.add_argument('--then', type=float, nargs='*', default=[], help='stilt: further claw-tilt targets in the same process after deg (e.g. stilt 45 --then 12): no second bus open / start-up / droop re-measure; the camera gate checks the first leg only')
 ap.add_argument('--yes', action='store_true')
 ap.add_argument('--wheel-json', default='/tmp/wheel_arm.json')
@@ -325,6 +326,13 @@ if not a.yes:
     sys.exit('add --yes to move')
 io = BA.BowlArmIO(jm, write=True).open()
 try:
+    if a.arm_pi:                                         # stiffer arm: servo P + integral on the 4 big joints
+        for i_ in jm.ids[:4]:
+            io._write(21, i_, a.arm_pi[0], 1); io._write(23, i_, a.arm_pi[1], 1)
+        got = [(io._read(21, i_, 1), io._read(23, i_, 1)) for i_ in jm.ids[:4]]
+        if any(g != tuple(a.arm_pi) for g in got):
+            raise SystemExit(f'[arm] gains did not take: {got} (P, I per joint)')
+        print(f'[arm] gains P{a.arm_pi[0]} I{a.arm_pi[1]} on pan/lift/elbow/flex', flush=True)
     io.hold_here() if not io.torque().all() else None
     raw = io.raw()                                       # pull any joint resting just past its range back inside
     import time

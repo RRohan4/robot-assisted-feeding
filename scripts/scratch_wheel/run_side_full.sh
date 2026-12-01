@@ -19,9 +19,10 @@ LIFT=${LIFT:-0.8}; STEP=${STEP:-25}
 # release: open, then ONE 12 cm rise (was release 6 cm + a separate raise 60), empty claw so faster (Nov 30)
 RELOPT=${RELOPT:---up-mm 120 --up-speed 0.25}
 export DISPLAY=:1 XAUTHORITY=/run/user/$(id -u)/gdm/Xauthority MUJOCO_GL=egl
+ARMPI=${ARMPI---arm-pi 32 1}   # stiffer orange arm (Nov 30); ARMPI= for stock gains
 PY=.venv/bin/python; G="timeout 300 $PY scripts/scratch_wheel/grip_arm.py"; PLAN=/tmp/side_live.json
 T0=$(date +%s); say() { echo "[$(( $(date +%s) - T0 ))s] $*"; }
-run() { say "--- $*"; $G "$@" --jaw-max-temp 60 2>&1 | grep --line-buffered -E "\[(rekep|stilt|place|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
+run() { say "--- $*"; $G "$@" --jaw-max-temp 60 $ARMPI 2>&1 | grep --line-buffered -E "\[(rekep|stilt|place|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
 bail() { tmux kill-session -t hwatch 2>/dev/null; [ -f /tmp/grip_arm_state.json ] && { $G stilt 5 --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT --jaw-max-temp 62 2>&1 | grep -E "\[stilt\] done"; $G release --yes --no-snap $RELOPT 2>&1 | grep -E "\[release\]" || { say "=== RELEASE FAILED: the bowl arm may still be clamped (bus/power?). State file kept"; return 1; }; rm -f /tmp/grip_arm_state.json; }; }
 server_up() {   # one long-lived server (ZED + SAM always; the RealSense is released / re-taken with /rs, no restart)
   curl -s -m 20 "localhost:8765/rs?on=1" | grep -q '"realsense": true' && { say "perception server up (both cameras)"; return 0; }
