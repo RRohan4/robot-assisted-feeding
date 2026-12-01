@@ -16,11 +16,13 @@ N=${1:-1}; HIGH=${2:-45}; LOW=${3:-30}; MODEL_UP=${MODEL_UP:-26}; LOOSE=${LOOSE:
 ROLLOPT=${ROLLOPT:---slack-roll}
 # bowl raise: peak joint speed (rad/s) and tilt per re-solve (deg). Rohan, Nov 28: "as fast as we can go"
 LIFT=${LIFT:-0.8}; STEP=${STEP:-25}
+# release: open, then ONE 12 cm rise (was release 6 cm + a separate raise 60), empty claw so faster (Nov 30)
+RELOPT=${RELOPT:---up-mm 120 --up-speed 0.25}
 export DISPLAY=:1 XAUTHORITY=/run/user/$(id -u)/gdm/Xauthority MUJOCO_GL=egl
 PY=.venv/bin/python; G="timeout 300 $PY scripts/scratch_wheel/grip_arm.py"; PLAN=/tmp/side_live.json
 T0=$(date +%s); say() { echo "[$(( $(date +%s) - T0 ))s] $*"; }
 run() { say "--- $*"; $G "$@" --jaw-max-temp 60 2>&1 | grep --line-buffered -E "\[(rekep|stilt|place|grip|slip|abort|arm|hover|raise|release)\]|not moving|not tilting|GRIP LOST|Error" | cut -c1-330; rc=${PIPESTATUS[0]}; [ $rc -ne 0 ] && { say "=== stopped (rc $rc)"; bail; exit $rc; }; }
-bail() { tmux kill-session -t hwatch 2>/dev/null; [ -f /tmp/grip_arm_state.json ] && { $G stilt 5 --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT --jaw-max-temp 62 2>&1 | grep -E "\[stilt\] done"; $G release --yes --no-snap 2>&1 | grep -E "\[release\]" || { say "=== RELEASE FAILED: the bowl arm may still be clamped (bus/power?). State file kept"; return 1; }; rm -f /tmp/grip_arm_state.json; $G raise 60 --yes --no-snap 2>&1 | grep -E "\[raise\] done" | cut -c1-80; }; }
+bail() { tmux kill-session -t hwatch 2>/dev/null; [ -f /tmp/grip_arm_state.json ] && { $G stilt 5 --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT --jaw-max-temp 62 2>&1 | grep -E "\[stilt\] done"; $G release --yes --no-snap $RELOPT 2>&1 | grep -E "\[release\]" || { say "=== RELEASE FAILED: the bowl arm may still be clamped (bus/power?). State file kept"; return 1; }; rm -f /tmp/grip_arm_state.json; }; }
 server_up() {   # one long-lived server (ZED + SAM always; the RealSense is released / re-taken with /rs, no restart)
   curl -s -m 20 "localhost:8765/rs?on=1" | grep -q '"realsense": true' && { say "perception server up (both cameras)"; return 0; }
   tmux kill-session -t percep 2>/dev/null; sleep 2
@@ -54,15 +56,13 @@ $PY -c "import json,sys; sys.exit(0 if json.load(open('$PLAN'))['ok'] else 1)" |
 run grip --yes --rekep-plan $PLAN --speed .3 --down-speed ${DOWN_SPEED:-0.15} ${GRIPOPT:---hold-protect 35 --hold-delta 30} --no-snap
 $PY -c "import json,sys; s=json.load(open('/tmp/grip_arm_state.json')); sys.exit(0 if s.get('jaw_pct',0) > 5 else 1)" || { say "=== nothing gripped"; bail; exit 4; }
 if [ -n "$GRIPONLY" ]; then   # grip timing test: let go and raise right after the grab (no tilt, no scoop)
-  say "GRIPONLY: release + raise"; $G release --yes --no-snap 2>&1 | grep -E "\[release\]"; rm -f /tmp/grip_arm_state.json
-  $G raise 60 --yes --no-snap 2>&1 | grep -E "\[raise\] done" | cut -c1-80; say "=== done (GRIPONLY)"; exit 0; fi
+  say "GRIPONLY: release + raise"; $G release --yes --no-snap $RELOPT 2>&1 | grep -E "\[release\]"; rm -f /tmp/grip_arm_state.json
+  say "=== done (GRIPONLY)"; exit 0; fi
 tmux kill-session -t hwatch 2>/dev/null
 tmux new -d -s hwatch "cd ${FEEDING_ROOT:-~/feeding} && $PY scripts/scratch_wheel/hold_watch.py --max 60 --every 3 > /tmp/hold_watch.log 2>&1"
 
 say "4. rise in place to $HIGH deg, back to $LOW deg"
-run stilt $HIGH --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp $ROLLOPT
-snap side_full_high
-run stilt $LOW --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp --no-cam-gate $ROLLOPT
+run stilt $HIGH --then $LOW --yes --rekep-plan $PLAN --lift-speed $LIFT --ctilt-step $STEP --no-snap --droop-comp $ROLLOPT   # one process (Nov 30); camera gate on the rise only
 snap side_full_low
 # PLACE=x,y (spoon-arm frame, m; PLACE=1 = the good run 141234, 0.394,-0.026): ReKep wheel_place moves the held bowl
 # there, closed-loop on the two-camera rim centre (Nov 30). PLACEOPT for --place-tilt / --place-az / --place-max.

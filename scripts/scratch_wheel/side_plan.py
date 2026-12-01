@@ -104,15 +104,19 @@ if a.grasp_roll is not None and a.roll_at_hover:
     new = [np.r_[q[:4], r_] for q in old]
     shift = max(np.linalg.norm(tcp_(n_) - tcp_(o_)) for n_, o_ in zip(new, old))
     cl = min(clear(q) for q in new)
-    q_g[4] = r_; q_h = new[0]; path_in = [L(q) for q in new[1:]] + [L(q_g)]
     try:
-        route = list(real.route(clear, q0[:5], q_h, A.lim, .015))
-    except ValueError as e:
-        route = None
-        print('[route] (roll at the hover)', e)
-    ok = bool(ok and route is not None and shift < .004 and cl > .01)
-    print(f'[side] roll {a.grasp_roll:.1f} deg at the hover (was {np.degrees(c["q_hover"][4]):.1f}): TCP shifted <= {shift*1e3:.1f} mm '
-          f'off the planned approach, clearance >= {cl*1e3:.0f} mm, route {"none" if route is None else len(route)} points -> {"OK" if ok else "NOT OK"}')
+        route_h = list(real.route(clear, q0[:5], new[0], A.lim, .015))
+    except ValueError:
+        route_h = None
+    use = route_h is not None and shift < .004 and cl > .01
+    print(f'[side] roll {a.grasp_roll:.1f} deg at the hover (planned {np.degrees(c["q_hover"][4]):.1f}): TCP shifted <= {shift*1e3:.1f} mm '
+          f'off the planned approach, clearance >= {cl*1e3:.0f} mm, route {"none" if route_h is None else len(route_h)} points -> '
+          f'{"used" if use else "NOT used: the roll at the bottom instead (as before Nov 30)"}')
+    if use:
+        q_g[4] = r_; q_h = new[0]; path_in = [L(q) for q in new[1:]] + [L(q_g)]; route = route_h
+    else:
+        q_g[4] = r_
+        path_in.append(L(q_g))
 elif a.grasp_roll is not None:
     q_g[4] = np.deg2rad(a.grasp_roll)
     path_in.append(L(q_g))

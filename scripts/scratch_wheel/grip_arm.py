@@ -38,6 +38,7 @@ ap.add_argument('--droop-comp', action='store_true', help='stilt: after each ste
                 'shortfall (servo droop under load; clipped to 4 deg per joint). A servo-level correction, NOT ReKep')
 ap.add_argument('--stage', type=int, default=1, help='rtilt: 1 = tilt to theta1, 2 = theta1 -> theta2')
 ap.add_argument('deg', nargs='?', type=float, default=10.)
+ap.add_argument('--then', type=float, nargs='*', default=[], help='stilt: further claw-tilt targets in the same process after deg (e.g. stilt 45 --then 12): no second bus open / start-up / droop re-measure; the camera gate checks the first leg only')
 ap.add_argument('--yes', action='store_true')
 ap.add_argument('--wheel-json', default='/tmp/wheel_arm.json')
 ap.add_argument('--rs-scale', type=float, default=.94, help='RealSense depth scale vs triangulation (table plane only)')
@@ -64,6 +65,8 @@ ap.add_argument('--shift-closing', type=float, default=0., help='move the grasp 
 ap.add_argument('--slack-roll', action='store_true', help='stilt: wrist-roll torque OFF while the pinch moves: the bowl, resting its far foot on the table, turns the wrist itself; locked where it is at the end of the move (Rohan, Nov 28)')
 ap.add_argument('--grip-torque', type=int, default=1000, help='jaw torque limit when clamping (0-1000)')
 ap.add_argument('--raise-speed', type=float, default=.08)
+ap.add_argument('--up-mm', type=float, default=60., help='release: rise this far after opening (mm; stops short of the joint range ends)')
+ap.add_argument('--up-speed', type=float, default=.1, help='release: rise peak joint speed (rad/s)')
 ap.add_argument('--locate', action='store_true', help='ask the perception server for the wheel first')
 ap.add_argument('--snap', action=argparse.BooleanOptionalAction, default=True, help='photos from the perception server after moving')
 ap.add_argument('--arc-max-rot', type=float, default=15., help='lift: how far the claw may lag the bowl rotation (deg)')
@@ -542,72 +545,81 @@ try:
         if a.droop_comp:                                 # start from the sag there is right now
             comp = np.clip(goal_q() - io.q()[:5], -np.deg2rad(6.), np.deg2rad(6.))   # goal - measured: the steady shortfall under this load
             print(f'[stilt] joints short of goal now {np.round(np.degrees(comp), 1).tolist()} deg: compensating', flush=True)
-        print(f'[stilt] start: claw tilt {prev:.1f} deg (goal joints), target {target:.1f}; camera flat reference '
-              f'{"none" if cam_ref is None else f"{cam_ref:.1f} deg"}', flush=True)
-        for it in range(a.ctilt_iters + int(abs(target - prev)/a.ctilt_step)):
-            if abs(target - prev) < 1e-6:
-                break
-            nxt = prev + float(np.clip(target - prev, -a.ctilt_step, a.ctilt_step))
-            q_from = q_plan if q_plan is not None else goal_q() - comp_in
-            if a.loose_roll > 0 or a.slack_roll:
-                comp = comp.copy(); comp[4] = 0.
-            shift = np.zeros(5)
-            if a.loose_roll > 0:                         # the roll command starts where the roll is and moves as planned
-                shift[4] = io.q()[4] - q_from[4]
-            q_s, dense, d_, dp_ = WS.tilt_step(g_, A_, kp0, qg_, nxt, q_from)
-            if not (d_['success'] and dp_['success']) and abs(nxt - prev) > 5:        # a smaller step
-                nxt = prev + float(np.clip(target - prev, -5., 5.))
-                q_s, dense, d_, dp_ = WS.tilt_step(g_, A_, kp0, qg_, nxt, q_from)
-            if not (d_['success'] and dp_['success']):
-                print(f'[stilt] {nxt:.1f} deg: sub-goal {"OK" if d_["success"] else "not met"}, path '
-                      f'{"OK" if dp_["success"] else "not clear"}: stopping here', flush=True)
-                break
-            m_ = WT.margins_deg(dense, A_.lim)
-            ramp = np.linspace(q_from + comp_in, q_from + comp, 8)[1:] if np.abs((comp - comp_in)[:4]).max() > 1e-4 else np.zeros((0, 5))
-            cmd = np.vstack([ramp, dense + comp]) + shift
-            cmd[:, 4] = np.clip(cmd[:, 4], A_.lim[4, 0] + .005, A_.lim[4, 1] - .005)
-            if a.slack_roll:
-                roll_slack(True)
+        for leg, target in enumerate([float(a.deg)] + list(a.then)):   # --then: more targets in the same process (Nov 30)
+            gate = a.cam_gate and leg == 0             # the camera gate checks the rise; later legs come back down
+            if leg:
+                if globals().get('GATED'):     # the rise was stopped by the camera gate: no second leg
+                    break
                 try:
-                    io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.12 if a.lift_speed <= .3 else .3, check=slip_check, joints=range(4), max_speed=max(.3, a.lift_speed))
-                    time.sleep(.5)                       # let the bowl settle the wrist
-                finally:
-                    roll_slack(False)
-            else:
-                io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.3 if a.lift_speed > .3 else .25 if a.loose_roll > 0 else .12, check=slip_check, max_speed=max(.3, a.lift_speed), track=range(4) if a.loose_roll > 0 else None)
-            comp_in, q_plan = comp, q_s
-            slip_check()
-            time.sleep(.4)                               # settle under the load before measuring
-            q_m = io.q()[:5]
-            s_g, s_m = bs(q_s), bs(q_m)
-            droop = np.degrees(q_s + comp - q_m)
-            if a.loose_roll > 0 or a.slack_roll:
-                droop[4] = 0.
-            if a.slack_roll:
-                print(f'[stilt] slack wrist roll: bowl turned it to {np.degrees(q_m[4]):.1f} deg (plan {np.degrees(q_s[4]):.1f})', flush=True)
-            c_t = cam_tilt() if a.cam_gate else None
-            c_rel = None if c_t is None else c_t - cam_ref
-            print(f'[stilt] {nxt:.1f} deg: claw (measured joints) tilt {s_m["tilt"]:.1f}, pinch up {s_m["rise"]*1e3:.0f} mm (goal '
-                  f'{s_g["rise"]*1e3:.0f}), {s_m["off_line"]*1e3:.0f} mm off its line, model foot {s_m["foot_h"]*1e3:+.0f} mm vs the '
-                  f'table, slid {s_m["foot_slide"]*1e3:.0f} mm; joints short of goal {np.round(droop, 1).tolist()} deg; margin '
-                  f'{m_.min():.0f} deg; jaw {jaw_pct():.1f} %; CAMERA tilt '
-                  f'{"n/a" if c_rel is None else f"{c_rel:.1f} deg"}', flush=True)
-            if a.snap:
-                try:
-                    qz = io.q(); qz[:5] -= np.deg2rad(jm.offsets)
-                    server(f'/snap?tag=stilt_{nxt:02.0f}&q=' + ','.join(f'{x:.5f}' for x in qz))
+                    server(f'/snap?tag=stilt_leg{leg}_from_{prev:02.0f}')
                 except Exception as e:
                     print(f'[stilt] snap skipped: {e}', flush=True)
-            prev = nxt
-            st_ = json.loads(STATE.read_text()); st_.update(deg=s_m['tilt'], cam_deg=c_rel, comp=comp_in.tolist(), q_plan=q_s.tolist()); STATE.write_text(json.dumps(st_))
-            if a.cam_gate and (c_rel is None or (s_m['tilt'] >= 20 and c_rel < a.cam_frac*s_m['tilt'])):
-                print(f'[stilt] CAMERA GATE: the bowl reads {"nothing" if c_rel is None else f"{c_rel:.1f} deg"} with the claw at '
-                      f'{s_m["tilt"]:.1f} deg: the bowl is not following. Stopping, holding', flush=True)
-                GATED = True
-                break
-            if a.droop_comp:
-                comp = np.clip(np.deg2rad(droop), -np.deg2rad(6.), np.deg2rad(6.))   # not cumulative: the shortfall follows the goal
-        print(f'[stilt] done: claw tilt {bs(io.q()[:5])["tilt"]:.1f} deg (target {target:.1f}); jaw {jaw_pct():.1f} %', flush=True)
+            print(f'[stilt] start: claw tilt {prev:.1f} deg (goal joints), target {target:.1f}; camera flat reference '
+                  f'{"none" if cam_ref is None else f"{cam_ref:.1f} deg"}', flush=True)
+            for it in range(a.ctilt_iters + int(abs(target - prev)/a.ctilt_step)):
+                if abs(target - prev) < 1e-6:
+                    break
+                nxt = prev + float(np.clip(target - prev, -a.ctilt_step, a.ctilt_step))
+                q_from = q_plan if q_plan is not None else goal_q() - comp_in
+                if a.loose_roll > 0 or a.slack_roll:
+                    comp = comp.copy(); comp[4] = 0.
+                shift = np.zeros(5)
+                if a.loose_roll > 0:                         # the roll command starts where the roll is and moves as planned
+                    shift[4] = io.q()[4] - q_from[4]
+                q_s, dense, d_, dp_ = WS.tilt_step(g_, A_, kp0, qg_, nxt, q_from)
+                if not (d_['success'] and dp_['success']) and abs(nxt - prev) > 5:        # a smaller step
+                    nxt = prev + float(np.clip(target - prev, -5., 5.))
+                    q_s, dense, d_, dp_ = WS.tilt_step(g_, A_, kp0, qg_, nxt, q_from)
+                if not (d_['success'] and dp_['success']):
+                    print(f'[stilt] {nxt:.1f} deg: sub-goal {"OK" if d_["success"] else "not met"}, path '
+                          f'{"OK" if dp_["success"] else "not clear"}: stopping here', flush=True)
+                    break
+                m_ = WT.margins_deg(dense, A_.lim)
+                ramp = np.linspace(q_from + comp_in, q_from + comp, 8)[1:] if np.abs((comp - comp_in)[:4]).max() > 1e-4 else np.zeros((0, 5))
+                cmd = np.vstack([ramp, dense + comp]) + shift
+                cmd[:, 4] = np.clip(cmd[:, 4], A_.lim[4, 0] + .005, A_.lim[4, 1] - .005)
+                if a.slack_roll:
+                    roll_slack(True)
+                    try:
+                        io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.12 if a.lift_speed <= .3 else .3, check=slip_check, joints=range(4), max_speed=max(.3, a.lift_speed))
+                        time.sleep(.5)                       # let the bowl settle the wrist
+                    finally:
+                        roll_slack(False)
+                else:
+                    io.follow(cmd, a.lift_speed, io.q()[5], tracking_tol=.3 if a.lift_speed > .3 else .25 if a.loose_roll > 0 else .12, check=slip_check, max_speed=max(.3, a.lift_speed), track=range(4) if a.loose_roll > 0 else None)
+                comp_in, q_plan = comp, q_s
+                slip_check()
+                time.sleep(.4)                               # settle under the load before measuring
+                q_m = io.q()[:5]
+                s_g, s_m = bs(q_s), bs(q_m)
+                droop = np.degrees(q_s + comp - q_m)
+                if a.loose_roll > 0 or a.slack_roll:
+                    droop[4] = 0.
+                if a.slack_roll:
+                    print(f'[stilt] slack wrist roll: bowl turned it to {np.degrees(q_m[4]):.1f} deg (plan {np.degrees(q_s[4]):.1f})', flush=True)
+                c_t = cam_tilt() if gate else None
+                c_rel = None if c_t is None else c_t - cam_ref
+                print(f'[stilt] {nxt:.1f} deg: claw (measured joints) tilt {s_m["tilt"]:.1f}, pinch up {s_m["rise"]*1e3:.0f} mm (goal '
+                      f'{s_g["rise"]*1e3:.0f}), {s_m["off_line"]*1e3:.0f} mm off its line, model foot {s_m["foot_h"]*1e3:+.0f} mm vs the '
+                      f'table, slid {s_m["foot_slide"]*1e3:.0f} mm; joints short of goal {np.round(droop, 1).tolist()} deg; margin '
+                      f'{m_.min():.0f} deg; jaw {jaw_pct():.1f} %; CAMERA tilt '
+                      f'{"n/a" if c_rel is None else f"{c_rel:.1f} deg"}', flush=True)
+                if a.snap:
+                    try:
+                        qz = io.q(); qz[:5] -= np.deg2rad(jm.offsets)
+                        server(f'/snap?tag=stilt_{nxt:02.0f}&q=' + ','.join(f'{x:.5f}' for x in qz))
+                    except Exception as e:
+                        print(f'[stilt] snap skipped: {e}', flush=True)
+                prev = nxt
+                st_ = json.loads(STATE.read_text()); st_.update(deg=s_m['tilt'], cam_deg=c_rel, comp=comp_in.tolist(), q_plan=q_s.tolist()); STATE.write_text(json.dumps(st_))
+                if gate and (c_rel is None or (s_m['tilt'] >= 20 and c_rel < a.cam_frac*s_m['tilt'])):
+                    print(f'[stilt] CAMERA GATE: the bowl reads {"nothing" if c_rel is None else f"{c_rel:.1f} deg"} with the claw at '
+                          f'{s_m["tilt"]:.1f} deg: the bowl is not following. Stopping, holding', flush=True)
+                    GATED = True
+                    break
+                if a.droop_comp:
+                    comp = np.clip(np.deg2rad(droop), -np.deg2rad(6.), np.deg2rad(6.))   # not cumulative: the shortfall follows the goal
+            print(f'[stilt] done: claw tilt {bs(io.q()[:5])["tilt"]:.1f} deg (target {target:.1f}); jaw {jaw_pct():.1f} %', flush=True)
     elif a.mode == 'place':                               # SIDE grip: move the held bowl over the table (Nov 30)
         # ReKep wheel_place program (stage 3): camera rim centre to the target xy, bowl axis to the target tilt/low side;
         # path: wheel grasped, the scanned body's lowest point on the table, lean in a band. Bowl pose from the
@@ -747,10 +759,20 @@ try:
         print('[release] jaw', round(io.jaw_to(a.open_pct, torque_limit=600, seconds=.8), 1), '%', flush=True)
         kin = BA.TCPKinematics(BA.arm_kinematics(I4, []), np.zeros(3)); kin.joint_limits_rad = lim
         q = io.q()
-        path, _, _ = BA.straight_line(kin, q[:5], .06*up, lim, q[5])
-        io.follow(path, .1, q[5], tracking_tol=.15)
+        # one rise (was: up 6 cm here, then a separate `raise 60` process: two starts, two settles, ~35 s). Empty claw,
+        # so faster; position first, the claw may turn (as raise). Stops short of any joint's range end (the old raise
+        # left the elbow at raw 3095 > max 2971 and the next run's settle refused torque, Nov 30)
+        T0, qq, path, n_ = kin.T_base_gripper(q), q[:5].copy(), [], int(a.up_mm/4) + 1
+        for f in np.linspace(0, 1, n_ + 1)[1:]:
+            qq, e_, r_ = BA.ik_pose(kin, qq, T0[:3, 3] + f*a.up_mm/1e3*up, T0[:3, :3], lim, q[5], rot_weight=.15)
+            raw_ = jm.mid[:5] + jm.q_to_lerobot(np.r_[qq, q[5]])[:5]*4095/360     # q_to_raw without its range raise
+            if e_ > .003 or r_ > 25 or np.any(raw_ > jm.hi[:5] - 20) or np.any(raw_ < jm.lo[:5] + 20):
+                break
+            path.append(qq)
+        if path:
+            io.follow(np.array(path), a.up_speed, q[5], tracking_tol=.15)
         STATE.unlink(missing_ok=True)
-        print('[release] up 6 cm, holding', flush=True)
+        print(f'[release] up {len(path)/n_*a.up_mm:.0f} mm of {a.up_mm:.0f} at {a.up_speed:.2f} rad/s, holding', flush=True)
 except BaseException as e:
     ok_exit = isinstance(e, SystemExit) and e.code in (0, None)        # e.g. hover mode finishing normally
     if not ok_exit:
