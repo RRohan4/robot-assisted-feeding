@@ -1,9 +1,10 @@
 # Robot-assisted feeding with two low-cost arms
 
-**Two low-cost SO-101 arms work together to feed: one grips the bowl's wheel and tilts the bowl so the last beans
-pool, the other scoops them out with a 3D-printed spoon.** No learned end-to-end policy: every motion is a
-constraint program (ReKep) over camera keypoints, solved and executed with classical control, with simulation used to
-design the spoon, the motions and the pooling strategy before they touch the robot.
+Two SO-101 arms feed together. One grips the bowl and tilts it so the last beans pool on one side. The other scoops
+them out with a 3D-printed spoon.
+
+Every motion is a ReKep program: constraints on keypoints the cameras track, solved and run with classical control. The
+spoon, the motions and the pooling were designed in simulation first.
 
 <p align="center">
   <img src="docs/media/real_scoop_ride.gif" width="720" alt="Real robot: wrist camera, RealSense view and spoon-tip path during a scoop"><br>
@@ -57,8 +58,7 @@ shape itself (drop, bend, neck length).
 
 ### 3. The last layer of beans
 
-A full bowl is easy; the last single layer is not. In sim, the normal insert-drag-lift scoop gets **0 g** from a single
-layer. We tried:
+Getting the last layer of beans is hard.
 
 | Approach | Result (sim) |
 |---|---|
@@ -78,7 +78,7 @@ That made the project **bimanual**: the bowl arm's job is to pool the beans wher
 Both arms and cameras moved to the lab server. The RealSense and the ZED were calibrated together into the bowl arm's
 frame: RealSense for 3D, ZED for pixels, triangulated where both see a point (**4.5 mm held-out error; the two cameras
 agree to ~2 mm median over the table**). A checkerboard settled the depth scale: raw RealSense reads ~10 % long and
-ZED ~2 % short, fixed by calibration rather than by tuning constants.
+ZED ~2 % short, fixed in the calibration.
 
 ### 5. Gripping and tilting the bowl
 
@@ -146,7 +146,7 @@ Everything together on the real arms, one command per run:
 Before the bowl scooping, the project began with single-arm pick-up and feeding.
 
 **Pick-up with a single arm.** Simulated and physical SO-101 pick-up: automated hand-eye calibration of an external camera, Molmo points at the object,
-depth lifts them to 3D, and the grasp is solved as a ReKep program (keypoint constraints rather than a scripted path).
+depth lifts them to 3D, and the grasp is solved as a ReKep program.
 Ended in a demo-ready ReKep pick-up.
 
 | Real grasp from the external camera | Geometry in sim | Wrist keypoints |
