@@ -176,7 +176,7 @@ Everything together on the real arms, one command per run:
 | `experiments/soft_scrape/`, `thin_layer_fixes/`, `scrape_transic/`, `wrist_depth/` | Last-layer studies |
 | `scripts/scratch_wheel/` | Real-robot runs: grip, tilt, place, scoop, video tools |
 | `scripts/make_spoon_stl.py` | Parametric printed spoon |
-| `docs/` | Handoffs, hardware findings, [scooping literature review](docs/scoop_literature_review.md), [bimanual feeding review](docs/bimanual_feeding_lit_review.md) |
+| `docs/` | Hardware findings, [scooping literature review](docs/scoop_literature_review.md), [bimanual feeding review](docs/bimanual_feeding_lit_review.md) |
 
 Generated data (`outputs/`) is not committed. Run folders live on the lab server; see
 [docs/good_runs.md](docs/good_runs.md) for how to fetch one and rebuild its video and plots.

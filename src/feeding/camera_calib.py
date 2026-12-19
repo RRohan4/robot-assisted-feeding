@@ -10,7 +10,7 @@ with a robust (soft-L1) loss. `depth_model` says what the measured depth may get
     'scale'  depth_corrected = a*depth            (a fitted)
     'affine' depth_corrected = a*depth + b        (a, b fitted)
 sigma_depth = inf gives a pixel-only fit. The tip offset is fixed (a free offset trades off against camera distance
-when the camera is far away; see docs/HANDOFF_zed_camera.md).
+when the camera is far away).
 """
 import numpy as np
 from scipy.optimize import least_squares

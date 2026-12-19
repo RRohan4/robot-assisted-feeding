@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stop a robot run on Macchiato NOW (used by estop.sh and by ENTER in the run popups). Both arms then HOLD where they
+# Stop a robot run on Macchiato NOW (also bound to ENTER during a run). Both arms then HOLD where they
 # are: their motors keep the last goal; nothing is released, nothing else moves.
 # The robot programs run under `timeout`, which puts them in their own process group, so killing the run's tmux
 # session alone does NOT reach them (Nov 29: the scoop kept going after an e-stop). Kill them by name, SIGINT first

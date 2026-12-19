@@ -16,7 +16,7 @@ feeding is formulated, and why: [src/feeding/rekep/CONTROL_NOTES.md](src/feeding
    usbipd attach --wsl --busid <busid> --auto-attach
    ```
    Check in Ubuntu: `lsusb | grep RealSense`
-3. **Molmo and SAM (run on macchiato):** load the SSH key into the agent once per session:
+3. **Molmo and SAM (run on the GPU server):** load the SSH key into the agent once per session:
    ```bash
    export SSH_AUTH_SOCK=~/.ssh/agent.sock
    ssh-add -l >/dev/null 2>&1; [ $? = 2 ] && rm -f ~/.ssh/agent.sock && eval $(ssh-agent -a ~/.ssh/agent.sock)  # start the agent if it is not running

@@ -1,8 +1,7 @@
 # Good real-robot runs
 
-Runs Rohan called good, kept as references (demo material, regression targets, data to mine). Run dirs live on Macchiato
-under `~/feeding/outputs/few_beans/real/<date>/<time>` (outputs are not committed). Copy one to the laptop with
-`rsync -a --exclude burst user@gpu-server:feeding/outputs/few_beans/real/<date>/<time>/ outputs/few_beans/real/<date>/<time>/`.
+Runs kept as references (demo material, regression targets, data to mine). Run dirs live under
+`outputs/few_beans/real/<date>/<time>` on the GPU server (outputs are not committed).
 
 Tools for any run dir:
 - `PYTHONPATH=src python experiments/few_beans/run_traj.py <run>`: the spoon tip trajectory from the logged joints
@@ -12,7 +11,7 @@ Tools for any run dir:
 - `python scripts/scratch_wheel/burst_sheet.py <run> [before after step]`: `end_sheet.jpg`, `aim_sheet.jpg`.
 
 ## 2026-11-29 222840: full strip run (side grip, pool 45 -> 12, wrist aim, straight drag)
-- Command: `popup_strip_full.sh` -> `run_strip_full.sh 12` (code = commit after f61c058 on `diagonal-drag`).
+- Command: `run_strip_full.sh 12` (code = commit after f61c058 on `diagonal-drag`).
 - Bowl: grip OK (jaw 11.6 %); tilt to 45 cmd reached 20 deg by the joints, 29.8 deg by camera; lowered to 11.9.
   Two-camera pose at the scoop: tilt 7.8 deg used (server 13.0), low side 27 deg (bowl-arm frame).
 - Wrist aim: 3 steps, 71.7 -> 18.9 -> 2.0 px. Bean line +49.5 deg off the spoon axis but elongation 1.4 (< 1.8), so
@@ -26,7 +25,7 @@ Tools for any run dir:
 - Beans scooped: _fill in_.
 
 ## 2026-11-30 172958: full 3-bean run with the ReKep bowl place (repeat of 172430, Rohan: "worked extremely well")
-- Command: `run_strip_full.sh 12` with `PLACE=1` (code = commit 3fd0991 on `three-bean`; launched directly, no popup).
+- Command: `run_strip_full.sh 12` with `PLACE=1` (code = commit 3fd0991 on `three-bean`).
 - Bowl: wheel facing 76 deg (target 60); grip OK (jaw 10.5 -> 8.4 %); 45 cmd reached 17.5 deg by the joints; lowered to
   8.8 deg by the joints.
 - Place (ReKep `wheel_place`, two cameras): (390, -31) -> (394, -28) mm in the spoon frame, 6 -> 2 mm off the good
@@ -40,7 +39,7 @@ Tools for any run dir:
 - Beans scooped: about 6 on the spoon after the tuck (wrist frame `keyframes/6_tucked_wrist.jpg`). 172430 before it: 4.
 
 ## 2026-11-30 222500: demo run, 10 deg clockwise turn at the place + wrist-aim fallback (Rohan: good)
-- Command: `popup_demo.sh -10` -> `MODEL_UP=10 PLACE=1 PLACEOPT="--place-az -10" run_strip_full.sh 12` (strip-following
+- Command: `MODEL_UP=10 PLACE=1 PLACEOPT="--place-az -10" run_strip_full.sh 12` (strip-following
   off: the 212103 setup; code = the commit after this run on `three-bean`).
 - Bowl: wheel facing 66 deg (target 60); jaw 31.7 % after clamping: **the claw took the bowl wall + the wheel, not both
   sides of the wheel** (Rohan) -> next run aims the grasp 5 mm higher. 45 cmd reached 27.7 deg by the joints; lowered to
@@ -55,7 +54,7 @@ Tools for any run dir:
 - Beans scooped: about 6 on the spoon from a pile of ~25 (wrist frame `keyframes/6_tucked_wrist.jpg`).
 
 ## 2026-11-30 231438: demo run 14, ride up the wall at the end (Rohan: "the best by far")
-- Command: `popup_demo2.sh` -> `run_demo.sh` -> `RIDE=1 ... run_strip_full.sh 8` (taught grasp roll from
+- Command: `run_demo.sh` -> `RIDE=1 ... run_strip_full.sh 8` (taught grasp roll from
   `config/taught_grasp.json`, -90.1 deg; grasp 20 mm above the located wheel centre; plain 30 deg pan to 82.9 deg).
 - Bowl: grasp plan 20 mm above the centre, clearance 18 mm; jaw 9.5 -> 6.8 % (both sides of the wheel), held to the end.
   45 cmd reached 19.8 deg by the joints; lowered to 9.0 deg (target 8).
@@ -69,7 +68,7 @@ Tools for any run dir:
 - Beans scooped: _fill in_.
 
 ## 2026-11-30 232111: demo run 15, repeat of 231438 recorded at the rig (Rohan: both demo videos good)
-- Command: same as 231438 (`popup_demo2.sh` -> `run_demo.sh`, `RIDE=1`, code = commit c17eded).
+- Command: same as 231438 (`run_demo.sh`, `RIDE=1`, code = commit c17eded).
 - Bowl: grasp 20 mm above the centre, clearance 11 mm; jaw 9.5 -> 6.8 %, held to the end. 45 cmd reached 19.1 deg by the
   joints; lowered to 9.5 deg. Plain pan +3.3 deg (79.6 -> 82.9); camera tilt 11.6 deg.
 - Scoop: pocket aim at 12.3 deg; this time the dish was clear of the pile without backing off (moved -22 mm along).

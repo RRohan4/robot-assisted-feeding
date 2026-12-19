@@ -11,7 +11,7 @@ for real margins), side_scrape (thin-layer floor-following scrape; needs --torqu
   --sim --preset side_scrape --torque-cap --sim-beans 120     # sim replay of a capped thin-layer scrape
   --execute --preset side_scrape --torque-cap --touchoff      # scrape, floor found by the wrist camera first
   --execute --scoops 10 --stop-after-empty 3 --stop-prompt    # ask for help after 3 near-empty scoops in a row
-Run scripts/scoop_torque_bench.py on the arm before the first capped scrape (docs/SCOOP_REAL_TEST_PLAN.md).
+Run scripts/scoop_torque_bench.py on the arm before the first capped scrape.
 
 Start with the arm folded at rest WITHOUT the spoon (it cannot unfold with the spoon on), or already holding
 the spoon at the halfway pose from an earlier run. q / Esc in the preview window stops and holds.

@@ -1,7 +1,6 @@
 # SO-101 tabletop pickup
 
-Milestones 1 and 2 from `../current_project.md` are implemented: wrist-camera
-geometry and physical pickup using a small handwritten joint-space optimizer and
+Wrist-camera geometry and physical pickup are implemented, using a small handwritten joint-space optimizer and
 staged controller. Molmo and hardware execution are later milestones.
 
 ## Run

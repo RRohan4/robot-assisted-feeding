@@ -2,13 +2,13 @@
 """Grasp point + yaw from the calibrated external RealSense: Molmo points, depth segments.
 
 1. Capture colour + aligned depth (median of 10 frames).
-2. Molmo2-4B on macchiato points at the named object (one point, no endpoints).
+2. Molmo2-4B on the GPU server points at the named object (one point, no endpoints).
 3. Depth is back-projected into the robot base frame with external_camera.json.
 4. A support plane is fitted locally (RANSAC); the object is the connected set of
    points standing on it at Molmo's pixel. PCA of its top gives the long axis.
 
 Usage: .venv/bin/python experiments/molmo/external_grasp.py ["purple block"]
-Needs SSH_AUTH_SOCK=~/.ssh/agent.sock with the macchiato key loaded.
+Needs SSH_AUTH_SOCK=~/.ssh/agent.sock with the GPU server key loaded.
 """
 import json
 import os
