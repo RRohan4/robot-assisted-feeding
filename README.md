@@ -7,7 +7,7 @@ design the spoon, the motions and the pooling strategy before they touch the rob
 
 <p align="center">
   <img src="docs/media/real_scoop_ride.gif" width="720" alt="Real robot: wrist camera, RealSense view and spoon-tip path during a scoop"><br>
-  <sub><b>Real robot, Nov 30 (run 231438, 3.5x speed).</b> Wrist camera on the spoon (left), RealSense scene view (top
+  <sub><b>Real robot (run 231438, 3.5x speed).</b> Wrist camera on the spoon (left), RealSense scene view (top
   right), spoon-tip path (bottom right). The bowl arm has gripped and tilted the bowl; the spoon aims at the bean pile
   with the wrist camera, drags through it, then keeps pushing forward and rides up the wall and out over the rim.</sub>
 </p>
@@ -18,28 +18,13 @@ design the spoon, the motions and the pooling strategy before they touch the rob
 | **Perception** | Molmo pointing · SAM segmentation · two-camera triangulation (RealSense 3D + ZED pixels) · AprilTags |
 | **Planning** | ReKep keypoint-constraint programs (SLSQP) · MuJoCo simulation · Bayesian optimisation of motions and spoon shape |
 | **Control** | Joint-space servoing with live joint-load contact sensing, torque caps, wrist-camera visual servoing |
-| **Scale** | ~40 commits · ~500 tracked files · ~6 weeks (Oct 25 – Nov 30, 2026) |
+| **Scale** | ~40 commits · ~500 tracked files · ~6 weeks |
 
 ---
 
 ## Progression
 
-### 1. Pick-up with a single arm (Oct 25 – 27)
-
-Simulated and physical SO-101 pick-up: automated hand-eye calibration of an external camera, Molmo points at the object,
-depth lifts them to 3D, and the grasp is solved as a ReKep program (keypoint constraints rather than a scripted path).
-Ended in a demo-ready ReKep pick-up on Oct 27.
-
-| Real grasp from the external camera | Geometry in sim | Wrist keypoints |
-|---|---|---|
-| <img src="docs/media/pickup_real.jpg" width="280"> | <img src="docs/media/pickup_sim.jpg" width="280"> | <img src="docs/media/pickup_keypoints.jpg" width="280"> |
-
-### 2. Feeding with ReKep (Nov 3)
-
-Face tracking and closed-loop feeding to the mouth, with SAM segmentation. This is where the project pivoted to
-**scooping**: dried kidney beans first (countable, forgiving), then LEGO, then real food.
-
-### 3. A scooping simulator and an optimised scoop (Nov 10 – 12)
+### 1. A scooping simulator and an optimised scoop
 
 A MuJoCo scene of the arm, a spoon, a bowl and ~1000 capsule beans, with spoon IK, a scoop planner and a trial runner,
 run as batch sweeps on the lab server. Bayesian optimisation over the scoop (entry angle, insert depth, sweep, pitch
@@ -57,7 +42,7 @@ timing) and a placement sweep set the hardware layout.
 <p align="center"><img src="docs/media/sim_bowl_emptying.gif" width="480"><br>
 <sub><b>Sim:</b> repeated scoops emptying a full bowl (3x speed).</sub></p>
 
-### 4. Designing and printing the spoon (Nov 13 – 16)
+### 2. Designing and printing the spoon
 
 A parametric spoon generator (`scripts/make_spoon_stl.py`) that slides over the gripper's fixed jaw as a sleeve. v1
 cracked at the neck–dish joint; v2 added a keel and was printed on its side in PETG. A GPU physics BO then searched the
@@ -70,7 +55,7 @@ shape itself (drop, bend, neck length).
 - **Best shape (sim, bowl at 0.30 m): drop 47.5 mm, bend 37.5°, neck 31 mm: ~16 g per full scoop at real planner
   margins, ~2x the v2 spoon**, and robust to ±5 mm / ±5°.
 
-### 5. The last layer of beans (Nov 17 – 19)
+### 3. The last layer of beans
 
 A full bowl is easy; the last single layer is not. In sim, the normal insert-drag-lift scoop gets **0 g** from a single
 layer. We tried:
@@ -88,20 +73,20 @@ layer. We tried:
 
 That made the project **bimanual**: the bowl arm's job is to pool the beans where the spoon can get them.
 
-### 6. Two cameras, calibrated against ground truth (Nov 21 – 27)
+### 4. Two cameras, calibrated against ground truth
 
 Both arms and cameras moved to the lab server. The RealSense and the ZED were calibrated together into the bowl arm's
 frame: RealSense for 3D, ZED for pixels, triangulated where both see a point (**4.5 mm held-out error; the two cameras
 agree to ~2 mm median over the table**). A checkerboard settled the depth scale: raw RealSense reads ~10 % long and
 ZED ~2 % short, fixed by calibration rather than by tuning constants.
 
-### 7. Gripping and tilting the bowl (Nov 28 – 29)
+### 5. Gripping and tilting the bowl
 
 The bowl sits on a wheel; the bowl arm grips the wheel from the side and tilts the bowl "in place" (ReKep plan,
-rendered and checked before every run). First full end-to-end run on Nov 28: grab, tilt to 45°, lower, scoop, release.
+rendered and checked before every run). First full end-to-end run: grab, tilt to 45°, lower, scoop, release.
 
 <p align="center"><img src="docs/media/rekep_side_grip_plan.gif" width="560"><br>
-<sub><b>ReKep side-grip plan</b>, rendered and checked before the arm moves. The real grip and tilt are in section 8.</sub></p>
+<sub><b>ReKep side-grip plan</b>, rendered and checked before the arm moves. The real grip and tilt are in section 6.</sub></p>
 
 **Few-bean simulator.** A controller that traces the inside of the bowl in contact, with wrist-camera sideways aim, a
 slide test with hops, a ladle-and-tuck exit, and re-pooling between scoops. Validated with the camera estimate off by
@@ -120,7 +105,7 @@ up to 2 cm / 5° / 15° / 8 mm:
 |---|---|---|
 | <img src="docs/media/few_beans_sim.gif" width="280"> | <img src="docs/media/radial_pool_sim.gif" width="280"> | <img src="docs/media/radial_lines.png" width="280"> |
 
-### 8. Full bimanual runs on the robot (Nov 29 – 30)
+### 6. Full bimanual runs on the robot
 
 Everything together on the real arms, one command per run:
 
@@ -144,39 +129,29 @@ Everything together on the real arms, one command per run:
 |---|---|
 | <img src="docs/media/run14_aim.jpg" width="420"> | <img src="docs/media/run14_traj.png" width="420"> |
 
-**Good runs** (full record with videos and trajectories in [docs/good_runs.md](docs/good_runs.md)):
+**Sample runs** (full record with videos and trajectories in [docs/sample_runs.md](docs/sample_runs.md)):
 
 | Run | What was new | Result |
 |---|---|---|
-| Nov 29 222840 | First full strip run: pool 45 → 12, wrist aim, straight drag | Drag 63 mm to the rim |
-| Nov 30 172958 | ReKep bowl place, camera closed-loop (6 → 2 mm off the target) | **~6 beans on the spoon** |
-| Nov 30 222500 | Turned placement + measured-Jacobian wrist-aim fallback | **~6 beans from a pile of ~25** |
-| Nov 30 231438 | Taught grasp, 30° pan, **ride up the wall** instead of backing out | Drag 113 mm (was 24–31), lip 61 mm over the rim |
-| Nov 30 232111 | Repeat, recorded at the rig | Drag 95 mm, lip 44 mm over the rim |
+| 222840 | First full strip run: pool 45 → 12, wrist aim, straight drag | Drag 63 mm to the rim |
+| 172958 | ReKep bowl place, camera closed-loop (6 → 2 mm off the target) | **~6 beans on the spoon** |
+| 222500 | Turned placement + measured-Jacobian wrist-aim fallback | **~6 beans from a pile of ~25** |
+| 231438 | Taught grasp, 30° pan, **ride up the wall** instead of backing out | Drag 113 mm (was 24–31), lip 61 mm over the rim |
+| 232111 | Repeat, recorded at the rig | Drag 95 mm, lip 44 mm over the rim |
 
 ---
 
-## Where it stands
+## Aside: where it started
 
-- **Works on the robot:** grip, tilt, pool, place, aim and scoop, end to end in ~3 minutes, repeatable.
-- **Open:** the spoon lands ~20 mm above the model's bowl surface, so it often rides over the pile instead of under it
-  (most likely a frame mismatch between the two arms); the bowl arm's tilt caps near 20° at the current placement; and
-  the "arm caught" reactions in the wall ride.
-- **Next:** fix the landing height at its source, then count beans per scoop over repeated runs.
+Before the bowl scooping, the project began with single-arm pick-up and feeding.
 
-## Repository map
+**Pick-up with a single arm.** Simulated and physical SO-101 pick-up: automated hand-eye calibration of an external camera, Molmo points at the object,
+depth lifts them to 3D, and the grasp is solved as a ReKep program (keypoint constraints rather than a scripted path).
+Ended in a demo-ready ReKep pick-up.
 
-| Path | What |
-|---|---|
-| `src/feeding/rekep/` | ReKep programs: pick-up, feeding, side grip, bowl tilt, bowl place |
-| `src/feeding/scoop/` | MuJoCo scoop scene, spoon IK, planner, real-robot runner |
-| `src/feeding/two_camera.py`, `bowl_pose.py` | Two-camera calibration, triangulation, bowl pose |
-| `experiments/few_beans/` | Few-bean simulator and the contact-trace controller (also drives the real scoop) |
-| `experiments/bimanual_tilt/`, `radial_line/`, `high_tilt_pool/` | Bowl-tilt and pooling studies |
-| `experiments/soft_scrape/`, `thin_layer_fixes/`, `scrape_transic/`, `wrist_depth/` | Last-layer studies |
-| `scripts/scratch_wheel/` | Real-robot runs: grip, tilt, place, scoop, video tools |
-| `scripts/make_spoon_stl.py` | Parametric printed spoon |
-| `docs/` | Hardware findings, [scooping literature review](docs/scoop_literature_review.md), [bimanual feeding review](docs/bimanual_feeding_lit_review.md) |
+| Real grasp from the external camera | Geometry in sim | Wrist keypoints |
+|---|---|---|
+| <img src="docs/media/pickup_real.jpg" width="280"> | <img src="docs/media/pickup_sim.jpg" width="280"> | <img src="docs/media/pickup_keypoints.jpg" width="280"> |
 
-Generated data (`outputs/`) is not committed. Run folders live on the lab server; see
-[docs/good_runs.md](docs/good_runs.md) for how to fetch one and rebuild its video and plots.
+**Feeding with ReKep.** Face tracking and closed-loop feeding to the mouth, with SAM segmentation. This is where the project pivoted to
+**scooping**: dried kidney beans first (countable, forgiving), then LEGO, then real food.

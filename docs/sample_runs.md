@@ -1,4 +1,4 @@
-# Good real-robot runs
+# Sample real-robot runs
 
 Runs kept as references (demo material, regression targets, data to mine). Run dirs live under
 `outputs/few_beans/real/<date>/<time>` on the GPU server (outputs are not committed).
