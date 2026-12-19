@@ -11,7 +11,7 @@ Tools for any run dir:
 - `python scripts/scratch_wheel/burst_sheet.py <run> [before after step]`: `end_sheet.jpg`, `aim_sheet.jpg`.
 
 ## 2026-11-29 222840: full strip run (side grip, pool 45 -> 12, wrist aim, straight drag)
-- Command: `run_strip_full.sh 12` (code = commit after f61c058 on `diagonal-drag`).
+- Command: `run_strip_full.sh 12` (code = commit after 414551f on `diagonal-drag`).
 - Bowl: grip OK (jaw 11.6 %); tilt to 45 cmd reached 20 deg by the joints, 29.8 deg by camera; lowered to 11.9.
   Two-camera pose at the scoop: tilt 7.8 deg used (server 13.0), low side 27 deg (bowl-arm frame).
 - Wrist aim: 3 steps, 71.7 -> 18.9 -> 2.0 px. Bean line +49.5 deg off the spoon axis but elongation 1.4 (< 1.8), so
@@ -25,7 +25,7 @@ Tools for any run dir:
 - Beans scooped: _fill in_.
 
 ## 2026-11-30 172958: full 3-bean run with the ReKep bowl place (repeat of 172430, Rohan: "worked extremely well")
-- Command: `run_strip_full.sh 12` with `PLACE=1` (code = commit 3fd0991 on `three-bean`).
+- Command: `run_strip_full.sh 12` with `PLACE=1` (code = commit b06daec on `three-bean`).
 - Bowl: wheel facing 76 deg (target 60); grip OK (jaw 10.5 -> 8.4 %); 45 cmd reached 17.5 deg by the joints; lowered to
   8.8 deg by the joints.
 - Place (ReKep `wheel_place`, two cameras): (390, -31) -> (394, -28) mm in the spoon frame, 6 -> 2 mm off the good
@@ -68,7 +68,7 @@ Tools for any run dir:
 - Beans scooped: _fill in_.
 
 ## 2026-11-30 232111: demo run 15, repeat of 231438 recorded at the rig (Rohan: both demo videos good)
-- Command: same as 231438 (`run_demo.sh`, `RIDE=1`, code = commit c17eded).
+- Command: same as 231438 (`run_demo.sh`, `RIDE=1`, code = commit 88ecb9a).
 - Bowl: grasp 20 mm above the centre, clearance 11 mm; jaw 9.5 -> 6.8 %, held to the end. 45 cmd reached 19.1 deg by the
   joints; lowered to 9.5 deg. Plain pan +3.3 deg (79.6 -> 82.9); camera tilt 11.6 deg.
 - Scoop: pocket aim at 12.3 deg; this time the dish was clear of the pile without backing off (moved -22 mm along).
